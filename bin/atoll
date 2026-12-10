@@ -3,9 +3,14 @@
 
 REAL_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 ATOLL_DIR="$(cd "$(dirname "$REAL_PATH")/.." && pwd)"
+export QML2_IMPORT_PATH="/home/raunakxshrivastva/.config/quickshell:${ATOLL_DIR}:${QML2_IMPORT_PATH:-}" 
 
 case "$1" in
     start)
+        if pgrep -f "quickshell.*-p $ATOLL_DIR/shell.qml" > /dev/null; then
+            echo "Atoll is already running."
+            exit 0
+        fi
         echo "Starting Atoll Dynamic Island for Linux..."
         quickshell --no-duplicate --daemonize -p "$ATOLL_DIR/shell.qml"
         echo "Atoll started."
@@ -30,11 +35,33 @@ case "$1" in
         fi
         ;;
     settings|open-settings)
-        quickshell -p "$ATOLL_DIR/shell.qml" ipc call settings toggle 2>/dev/null \
+        quickshell -p "$ATOLL_DIR/shell.qml" ipc call settings tab "${2:-dock}" 2>/dev/null
+        quickshell -p "$ATOLL_DIR/shell.qml" ipc call settings open 2>/dev/null \
             || echo "Atoll is not running. Start it with: atoll start"
         ;;
     close-settings)
         quickshell -p "$ATOLL_DIR/shell.qml" ipc call settings close 2>/dev/null \
+            || echo "Atoll is not running. Start it with: atoll start"
+        ;;
+    notch|island)
+        shift
+        action="${1:-toggle}"
+        if [ "$action" = "sections" ] || [ "$action" = "gallery" ]; then
+            quickshell -p "$ATOLL_DIR/shell.qml" ipc call notch sections 2>/dev/null
+        elif [ "$action" = "module" ]; then
+            quickshell -p "$ATOLL_DIR/shell.qml" ipc call notch setModule "${2:-music}" 2>/dev/null
+        else
+            quickshell -p "$ATOLL_DIR/shell.qml" ipc call notch "$action" 2>/dev/null
+        fi
+        ;;
+    media)
+        shift
+        quickshell -p "$ATOLL_DIR/shell.qml" ipc call media "${1:-toggle}" 2>/dev/null \
+            || echo "Atoll is not running. Start it with: atoll start"
+        ;;
+    draw|livedraw)
+        shift
+        quickshell -p "$ATOLL_DIR/shell.qml" ipc call draw "${1:-toggle}" 2>/dev/null \
             || echo "Atoll is not running. Start it with: atoll start"
         ;;
     colorpicker|colourpicker)
@@ -61,7 +88,7 @@ case "$1" in
         esac
         ;;
     *)
-        echo "Usage: atoll {start|stop|restart|status|settings|close-settings|colorpicker [open|close|toggle|pick|clear]|clipboard [open|close|toggle|pin <id>|favorites|clear-favorites]}"
+        echo "Usage: atoll {start|stop|restart|status|settings|close-settings|draw [open|close|toggle|clear]|colorpicker [open|close|toggle|pick|clear]|clipboard [open|close|toggle|pin <id>|favorites|clear-favorites]}"
         echo "Executing Atoll in foreground..."
         cd "$ATOLL_DIR" && exec quickshell -p shell.qml
         ;;

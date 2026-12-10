@@ -1,0 +1,2492 @@
+{
+  "eos-quickstart": {
+    "id": "eos-quickstart",
+    "name": "EndeavourOS Quickstart Installer",
+    "icon": "system-software-install",
+    "exec": "eos-quickstart"
+  },
+  "gcr-prompter": {
+    "id": "gcr-prompter",
+    "name": "Access Prompt",
+    "icon": "security-medium",
+    "exec": "/usr/lib/gcr-prompter"
+  },
+  "gcr-viewer": {
+    "id": "gcr-viewer",
+    "name": "View file",
+    "icon": "gcr-viewer",
+    "exec": "/usr/bin/gcr-viewer"
+  },
+  "qv4l2": {
+    "id": "qv4l2",
+    "name": "Qt V4L2 test Utility",
+    "icon": "qv4l2",
+    "exec": "qv4l2"
+  },
+  "qvidcap": {
+    "id": "qvidcap",
+    "name": "Qt V4L2 video capture utility",
+    "icon": "qvidcap",
+    "exec": "qvidcap"
+  },
+  "org.gnupg.pinentry-qt": {
+    "id": "org.gnupg.pinentry-qt",
+    "name": "Pinentry",
+    "icon": "pinentry",
+    "exec": "/usr/bin/pinentry-qt"
+  },
+  "yad-icon-browser": {
+    "id": "yad-icon-browser",
+    "name": "Icon Browser",
+    "icon": "yad",
+    "exec": "yad-icon-browser"
+  },
+  "yad-settings": {
+    "id": "yad-settings",
+    "name": "YAD settings",
+    "icon": "yad",
+    "exec": "yad-settings"
+  },
+  "signon-ui": {
+    "id": "signon-ui",
+    "name": "Account authentication",
+    "icon": "",
+    "exec": "/usr/bin/signon-ui"
+  },
+  "stoken-gui-small": {
+    "id": "stoken-gui-small",
+    "name": "Software Token (small)",
+    "icon": "stoken-gui",
+    "exec": "stoken-gui --small"
+  },
+  "stoken-gui": {
+    "id": "stoken-gui",
+    "name": "Software Token",
+    "icon": "stoken-gui",
+    "exec": "stoken-gui"
+  },
+  "com.github.pintaproject.pinta": {
+    "id": "com.github.PintaProject.Pinta",
+    "name": "Pinta",
+    "icon": "com.github.PintaProject.Pinta",
+    "exec": "pinta"
+  },
+  "gparted": {
+    "id": "gparted",
+    "name": "GParted",
+    "icon": "gparted",
+    "exec": "/usr/bin/gparted"
+  },
+  "gkbd-keyboard-display": {
+    "id": "gkbd-keyboard-display",
+    "name": "Keyboard Layout",
+    "icon": "preferences-desktop-keyboard",
+    "exec": "gkbd-keyboard-display"
+  },
+  "org.xfce.mousepad-settings": {
+    "id": "org.xfce.mousepad-settings",
+    "name": "Text Editor Settings",
+    "icon": "org.xfce.mousepad",
+    "exec": "mousepad --preferences"
+  },
+  "org.xfce.mousepad": {
+    "id": "org.xfce.mousepad",
+    "name": "Mousepad",
+    "icon": "org.xfce.mousepad",
+    "exec": "mousepad"
+  },
+  "blueman-adapters": {
+    "id": "blueman-adapters",
+    "name": "Bluetooth Adapters",
+    "icon": "blueman-device",
+    "exec": "blueman-adapters"
+  },
+  "blueman-manager": {
+    "id": "blueman-manager",
+    "name": "Bluetooth Manager",
+    "icon": "blueman",
+    "exec": "blueman-manager"
+  },
+  "user-dirs-update-gtk": {
+    "id": "user-dirs-update-gtk",
+    "name": "User folders update",
+    "icon": "user-dirs-update-gtk",
+    "exec": "xdg-user-dirs-gtk-update"
+  },
+  "xgps": {
+    "id": "xgps",
+    "name": "xgps",
+    "icon": "/usr/share/gpsd/icons/gpsd-logo.png",
+    "exec": "xgps"
+  },
+  "xgpsspeed": {
+    "id": "xgpsspeed",
+    "name": "xgpsspeed",
+    "icon": "/usr/share/gpsd/icons/gpsd-logo.png",
+    "exec": "xgpsspeed"
+  },
+  "com.github.joseexposito.touche": {
+    "id": "com.github.joseexposito.touche",
+    "name": "Touch\u00e9",
+    "icon": "com.github.joseexposito.touche",
+    "exec": "com.github.joseexposito.touche"
+  },
+  "ail-cli": {
+    "id": "ail-cli",
+    "name": "AppImageLauncher CLI",
+    "icon": "AppImageLauncher",
+    "exec": "ail-cli"
+  },
+  "appimagelauncher": {
+    "id": "appimagelauncher",
+    "name": "AppImageLauncher",
+    "icon": "AppImageLauncher",
+    "exec": "AppImageLauncher"
+  },
+  "appimagelauncherd": {
+    "id": "appimagelauncherd",
+    "name": "appimagelauncherd",
+    "icon": "appimagelauncherd",
+    "exec": "appimagelauncherd"
+  },
+  "appimagelaunchersettings": {
+    "id": "appimagelaunchersettings",
+    "name": "Atoll & Dock Settings",
+    "icon": "AppImageLauncher",
+    "exec": "/media/NewVolume/Atoll for linux/bin/atoll settings dock"
+  },
+  "atoll-settings": {
+    "id": "atoll-settings",
+    "name": "Atoll Settings",
+    "icon": "preferences-system",
+    "exec": "/media/NewVolume/Atoll for linux/bin/atoll settings dock"
+  },
+  "org.kde.kded5": {
+    "id": "org.kde.kded5",
+    "name": "KDED",
+    "icon": "kde-frameworks",
+    "exec": "org.kde.kded5"
+  },
+  "ktelnetservice5": {
+    "id": "ktelnetservice5",
+    "name": "KTelnetService",
+    "icon": "utilities-terminal",
+    "exec": "ktelnetservice5"
+  },
+  "xfce4-about": {
+    "id": "xfce4-about",
+    "name": "About Xfce",
+    "icon": "org.xfce.about",
+    "exec": "xfce4-about"
+  },
+  "micro": {
+    "id": "micro",
+    "name": "Micro",
+    "icon": "micro",
+    "exec": "micro"
+  },
+  "polkit-gnome-authentication-agent-1": {
+    "id": "polkit-gnome-authentication-agent-1",
+    "name": "PolicyKit Authentication Agent",
+    "icon": "polkit-gnome-authentication-agent-1",
+    "exec": "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+  },
+  "com.saivert.pwvucontrol": {
+    "id": "com.saivert.pwvucontrol",
+    "name": "pwvucontrol",
+    "icon": "com.saivert.pwvucontrol",
+    "exec": "pwvucontrol"
+  },
+  "io.github.bluemancz.hyprmod": {
+    "id": "io.github.bluemancz.hyprmod",
+    "name": "HyprMod",
+    "icon": "io.github.bluemancz.hyprmod",
+    "exec": "hyprmod"
+  },
+  "swappy": {
+    "id": "swappy",
+    "name": "Swappy",
+    "icon": "swappy",
+    "exec": "swappy -f"
+  },
+  "bauh": {
+    "id": "bauh",
+    "name": "Applications (bauh)",
+    "icon": "bauh",
+    "exec": "/usr/bin/bauh"
+  },
+  "bauh_tray": {
+    "id": "bauh_tray",
+    "name": "Applications (bauh-tray)",
+    "icon": "bauh",
+    "exec": "/usr/bin/bauh-tray"
+  },
+  "sotto": {
+    "id": "sotto",
+    "name": "Sotto",
+    "icon": "sotto",
+    "exec": "/home/raunakxshrivastva/.local/bin/sotto"
+  },
+  "io.github.nyre221.kiview": {
+    "id": "io.github.nyre221.kiview",
+    "name": "Kiview",
+    "icon": "io.github.nyre221.kiview",
+    "exec": "kiview"
+  },
+  "iriunwebcam": {
+    "id": "iriunwebcam",
+    "name": "Iriun Webcam",
+    "icon": "iriunwebcam",
+    "exec": "iriunwebcam"
+  },
+  "io.missioncenter.missioncenter": {
+    "id": "io.missioncenter.MissionCenter",
+    "name": "Mission Center",
+    "icon": "io.missioncenter.MissionCenter",
+    "exec": "missioncenter"
+  },
+  "org.gnome.zenity": {
+    "id": "org.gnome.Zenity",
+    "name": "Zenity",
+    "icon": "org.gnome.Zenity",
+    "exec": "zenity"
+  },
+  "zeed-browser": {
+    "id": "zeed-browser",
+    "name": "Zeed Browser",
+    "icon": "/opt/zeed-browser/product_logo_48.png",
+    "exec": "/usr/bin/zeed-browser"
+  },
+  "firewall-config": {
+    "id": "firewall-config",
+    "name": "Firewall",
+    "icon": "firewall-config",
+    "exec": "firewall-config"
+  },
+  "foot-server": {
+    "id": "foot-server",
+    "name": "Foot Server",
+    "icon": "foot",
+    "exec": "foot --server"
+  },
+  "foot": {
+    "id": "foot",
+    "name": "Foot",
+    "icon": "foot",
+    "exec": "foot"
+  },
+  "footclient": {
+    "id": "footclient",
+    "name": "Foot Client",
+    "icon": "foot",
+    "exec": "footclient"
+  },
+  "kcm_kgamma": {
+    "id": "kcm_kgamma",
+    "name": "Gamma",
+    "icon": "preferences-desktop-display-color",
+    "exec": "systemsettings kcm_kgamma"
+  },
+  "kcm_animations_x11": {
+    "id": "kcm_animations_x11",
+    "name": "Animations",
+    "icon": "preferences-desktop-animations",
+    "exec": "systemsettings kcm_animations_x11"
+  },
+  "kcm_kwin_effects_x11": {
+    "id": "kcm_kwin_effects_x11",
+    "name": "Desktop Effects",
+    "icon": "preferences-desktop-effects",
+    "exec": "systemsettings kcm_kwin_effects_x11"
+  },
+  "kcm_kwin_scripts_x11": {
+    "id": "kcm_kwin_scripts_x11",
+    "name": "KWin Scripts",
+    "icon": "preferences-system-windows-actions",
+    "exec": "systemsettings kcm_kwin_scripts_x11"
+  },
+  "kcm_kwin_virtualdesktops_x11": {
+    "id": "kcm_kwin_virtualdesktops_x11",
+    "name": "Virtual Desktops",
+    "icon": "preferences-desktop-virtual",
+    "exec": "systemsettings kcm_kwin_virtualdesktops_x11"
+  },
+  "kcm_kwindecoration_x11": {
+    "id": "kcm_kwindecoration_x11",
+    "name": "Window Decorations",
+    "icon": "preferences-desktop-theme-windowdecorations",
+    "exec": "systemsettings kcm_kwindecoration_x11"
+  },
+  "kcm_kwinoptions_x11": {
+    "id": "kcm_kwinoptions_x11",
+    "name": "Window Behavior",
+    "icon": "preferences-system-windows-actions",
+    "exec": "systemsettings kcm_kwinoptions_x11"
+  },
+  "kcm_kwinrules_x11": {
+    "id": "kcm_kwinrules_x11",
+    "name": "Window Rules",
+    "icon": "preferences-system-windows-actions",
+    "exec": "systemsettings kcm_kwinrules_x11"
+  },
+  "kcm_kwintabbox_x11": {
+    "id": "kcm_kwintabbox_x11",
+    "name": "Task Switcher",
+    "icon": "preferences-system-tabbox",
+    "exec": "systemsettings kcm_kwintabbox_x11"
+  },
+  "kwincompositing": {
+    "id": "kwincompositing",
+    "name": "Compositor",
+    "icon": "preferences-desktop",
+    "exec": "systemsettings kwincompositing"
+  },
+  "org.kde.kwin_x11.killer": {
+    "id": "org.kde.kwin_x11.killer",
+    "name": "KWin Kill Helper",
+    "icon": "tools-report-bug",
+    "exec": "/usr/lib/kwin_killer_helper_x11"
+  },
+  "reflector-simple": {
+    "id": "reflector-simple",
+    "name": "Reflector Simple",
+    "icon": "endeavouros-icon",
+    "exec": "/usr/bin/reflector-simple"
+  },
+  "thunar-bulk-rename": {
+    "id": "thunar-bulk-rename",
+    "name": "Bulk Rename",
+    "icon": "org.xfce.thunar",
+    "exec": "thunar --bulk-rename"
+  },
+  "thunar-settings": {
+    "id": "thunar-settings",
+    "name": "Thunar Preferences",
+    "icon": "org.xfce.thunar",
+    "exec": "thunar-settings"
+  },
+  "thunar": {
+    "id": "thunar",
+    "name": "Thunar File Manager",
+    "icon": "org.xfce.thunar",
+    "exec": "thunar computer:///"
+  },
+  "uxterm": {
+    "id": "uxterm",
+    "name": "UXTerm",
+    "icon": "xterm-color_48x48",
+    "exec": "uxterm"
+  },
+  "xterm": {
+    "id": "xterm",
+    "name": "XTerm",
+    "icon": "xterm-color_48x48",
+    "exec": "xterm"
+  },
+  "yazi": {
+    "id": "yazi",
+    "name": "Yazi File Manager",
+    "icon": "yazi",
+    "exec": "yazi"
+  },
+  "kcm_klassydecoration": {
+    "id": "kcm_klassydecoration",
+    "name": "Klassy: Window Decoration",
+    "icon": "preferences-system-windows",
+    "exec": "kcmshell6 kcm_klassydecoration"
+  },
+  "klassy-settings": {
+    "id": "klassy-settings",
+    "name": "Klassy Settings",
+    "icon": "klassy-settings",
+    "exec": "klassy-settings"
+  },
+  "klassystyleconfig": {
+    "id": "klassystyleconfig",
+    "name": "Klassy: Application Style",
+    "icon": "preferences-desktop-theme",
+    "exec": "kcmshell6 klassystyleconfig"
+  },
+  "ryomanager": {
+    "id": "ryomanager",
+    "name": "RyoManager",
+    "icon": "ryomanager",
+    "exec": "ryomanager"
+  },
+  "localsend": {
+    "id": "localsend",
+    "name": "LocalSend",
+    "icon": "localsend",
+    "exec": "localsend"
+  },
+  "antigravity-ide-url-handler": {
+    "id": "antigravity-ide-url-handler",
+    "name": "Antigravity IDE - URL Handler",
+    "icon": "antigravity-ide",
+    "exec": "/usr/bin/antigravity-ide --open-url"
+  },
+  "antigravity-ide": {
+    "id": "antigravity-ide",
+    "name": "Antigravity IDE",
+    "icon": "antigravity-ide",
+    "exec": "/usr/bin/antigravity-ide"
+  },
+  "org.manjaro.pamac.manager": {
+    "id": "org.manjaro.pamac.manager",
+    "name": "Add/Remove Software",
+    "icon": "system-software-install",
+    "exec": "pamac-manager"
+  },
+  "pamac-installer": {
+    "id": "pamac-installer",
+    "name": "Software Installer",
+    "icon": "system-software-install",
+    "exec": "pamac-installer"
+  },
+  "assistant": {
+    "id": "assistant",
+    "name": "Qt Assistant",
+    "icon": "assistant",
+    "exec": "assistant6"
+  },
+  "designer": {
+    "id": "designer",
+    "name": "Qt Widgets Designer",
+    "icon": "designer",
+    "exec": "designer6"
+  },
+  "linguist": {
+    "id": "linguist",
+    "name": "Qt Linguist",
+    "icon": "linguist",
+    "exec": "linguist6"
+  },
+  "qdbusviewer": {
+    "id": "qdbusviewer",
+    "name": "Qt D-Bus Viewer",
+    "icon": "qdbusviewer",
+    "exec": "qdbusviewer6"
+  },
+  "scrcpy-console": {
+    "id": "scrcpy-console",
+    "name": "scrcpy (console)",
+    "icon": "scrcpy",
+    "exec": "/bin/sh -c \"\\\\$SHELL -i -c 'scrcpy --pause-on-exit=if-error'\""
+  },
+  "scrcpy": {
+    "id": "scrcpy",
+    "name": "scrcpy",
+    "icon": "scrcpy",
+    "exec": "/bin/sh -c \"\\\\$SHELL -i -c scrcpy\""
+  },
+  "xscreensaver-settings": {
+    "id": "xscreensaver-settings",
+    "name": "XScreenSaver Settings",
+    "icon": "xscreensaver",
+    "exec": "xscreensaver-settings"
+  },
+  "xscreensaver": {
+    "id": "xscreensaver",
+    "name": "XScreenSaver",
+    "icon": "xscreensaver",
+    "exec": "xscreensaver"
+  },
+  "koodo-reader": {
+    "id": "koodo-reader",
+    "name": "Koodo Reader",
+    "icon": "koodo-reader",
+    "exec": "\"/usr/bin/koodo-reader\""
+  },
+  "darklystyleconfig": {
+    "id": "darklystyleconfig",
+    "name": "Darkly: Widget Style",
+    "icon": "preferences-desktop-theme",
+    "exec": "kcmshell6 darklystyleconfig"
+  },
+  "kcm_darklydecoration": {
+    "id": "kcm_darklydecoration",
+    "name": "Darkly: Window Decoration",
+    "icon": "preferences-system-windows",
+    "exec": "kcmshell6 kcm_darklydecoration"
+  },
+  "org.spotube.spotube": {
+    "id": "org.spotube.spotube",
+    "name": "Spotube",
+    "icon": "org.spotube.spotube",
+    "exec": "spotube"
+  },
+  "antigravity": {
+    "id": "antigravity",
+    "name": "Antigravity",
+    "icon": "antigravity",
+    "exec": "/home/raunakxshrivastva/Downloads/Antigravity/Antigravity-x64/antigravity --enable-features=UseOzonePlatform --ozone-platform=wayland"
+  },
+  "brave-browser": {
+    "id": "brave-browser",
+    "name": "Brave",
+    "icon": "brave-desktop",
+    "exec": "brave"
+  },
+  "zen": {
+    "id": "zen",
+    "name": "Zen Browser",
+    "icon": "zen-browser",
+    "exec": "/opt/zen-browser-bin/zen-bin"
+  },
+  "com.anthropic.claude": {
+    "id": "com.anthropic.Claude",
+    "name": "Claude",
+    "icon": "claude-desktop",
+    "exec": "claude-desktop"
+  },
+  "voxtype-configure": {
+    "id": "voxtype-configure",
+    "name": "Voxtype Configuration",
+    "icon": "audio-input-microphone",
+    "exec": "voxtype-configure-launcher"
+  },
+  "lstopo": {
+    "id": "lstopo",
+    "name": "Hardware Locality lstopo",
+    "icon": "hwloc",
+    "exec": "lstopo"
+  },
+  "org.kde.ark": {
+    "id": "org.kde.ark",
+    "name": "Ark",
+    "icon": "ark",
+    "exec": "ark"
+  },
+  "audacious": {
+    "id": "audacious",
+    "name": "Audacious",
+    "icon": "audacious",
+    "exec": "audacious"
+  },
+  "kcm_netpref": {
+    "id": "kcm_netpref",
+    "name": "Connection Preferences",
+    "icon": "preferences-system-network-connection",
+    "exec": "systemsettings kcm_netpref"
+  },
+  "kcm_proxy": {
+    "id": "kcm_proxy",
+    "name": "Proxy",
+    "icon": "preferences-system-network-proxy",
+    "exec": "systemsettings kcm_proxy"
+  },
+  "kcm_trash": {
+    "id": "kcm_trash",
+    "name": "Trash",
+    "icon": "user-trash",
+    "exec": "kcmshell6 kcm_trash"
+  },
+  "kcm_webshortcuts": {
+    "id": "kcm_webshortcuts",
+    "name": "Web Search Keywords",
+    "icon": "preferences-web-browser-shortcuts",
+    "exec": "kcmshell6 kcm_webshortcuts"
+  },
+  "org.kde.dolphin": {
+    "id": "org.kde.dolphin",
+    "name": "Dolphin",
+    "icon": "org.kde.dolphin",
+    "exec": "dolphin"
+  },
+  "com.github.wwmm.easyeffects": {
+    "id": "com.github.wwmm.easyeffects",
+    "name": "Easy Effects",
+    "icon": "com.github.wwmm.easyeffects",
+    "exec": "easyeffects"
+  },
+  "org.kde.elisa": {
+    "id": "org.kde.elisa",
+    "name": "Elisa",
+    "icon": "elisa",
+    "exec": "elisa"
+  },
+  "org.freedesktop.xwayland": {
+    "id": "org.freedesktop.Xwayland",
+    "name": "Xwayland",
+    "icon": "org.freedesktop.Xwayland",
+    "exec": "/usr/bin/Xwayland -decorate -displayfd 1"
+  },
+  "xdg-desktop-portal-gtk": {
+    "id": "xdg-desktop-portal-gtk",
+    "name": "Portal",
+    "icon": "applications-system-symbolic",
+    "exec": "/usr/lib/xdg-desktop-portal-gtk"
+  },
+  "nautilus-autorun-software": {
+    "id": "nautilus-autorun-software",
+    "name": "Run Software",
+    "icon": "application-x-executable",
+    "exec": "nautilus-autorun-software"
+  },
+  "org.gnome.nautilus": {
+    "id": "org.gnome.Nautilus",
+    "name": "Files",
+    "icon": "org.gnome.Nautilus",
+    "exec": "nautilus --new-window"
+  },
+  "geoclue-demo-agent": {
+    "id": "geoclue-demo-agent",
+    "name": "Geoclue Demo agent",
+    "icon": "mark-location-symbolic",
+    "exec": "/usr/lib/geoclue-2.0/demos/agent"
+  },
+  "geoclue-where-am-i": {
+    "id": "geoclue-where-am-i",
+    "name": "Where am I?",
+    "icon": "mark-location-symbolic",
+    "exec": "/usr/lib/geoclue-2.0/demos/where-am-i"
+  },
+  "org.freedesktop.ibus.panel.emojier": {
+    "id": "org.freedesktop.IBus.Panel.Emojier",
+    "name": "Emoji Choice",
+    "icon": "ibus",
+    "exec": "ibus emoji"
+  },
+  "org.freedesktop.ibus.panel.extension.gtk3": {
+    "id": "org.freedesktop.IBus.Panel.Extension.Gtk3",
+    "name": "Emoji Choice",
+    "icon": "ibus",
+    "exec": "/usr/lib/ibus/ibus-extension-gtk3"
+  },
+  "org.freedesktop.ibus.panel.wayland.gtk3": {
+    "id": "org.freedesktop.IBus.Panel.Wayland.Gtk3",
+    "name": "IBus Wayland",
+    "icon": "ibus",
+    "exec": "/usr/lib/ibus/ibus-ui-gtk3 --enable-wayland-im --exec-daemon --daemon-args \"--xim --panel disable\""
+  },
+  "org.freedesktop.ibus.setup": {
+    "id": "org.freedesktop.IBus.Setup",
+    "name": "IBus Preferences",
+    "icon": "ibus-setup",
+    "exec": "ibus-setup"
+  },
+  "org.gnome.shell.calendarserver": {
+    "id": "org.gnome.Shell.CalendarServer",
+    "name": "Reminder Notifications",
+    "icon": "appointment-soon",
+    "exec": "/usr/lib/gnome-shell-calendar-server"
+  },
+  "org.gnome.shell.extensions": {
+    "id": "org.gnome.Shell.Extensions",
+    "name": "Extensions",
+    "icon": "org.gnome.Shell.Extensions",
+    "exec": "false"
+  },
+  "org.gnome.shell.portalhelper": {
+    "id": "org.gnome.Shell.PortalHelper",
+    "name": "Network Login",
+    "icon": "org.gnome.Shell.CaptivePortal",
+    "exec": "gapplication launch org.gnome.Shell.PortalHelper"
+  },
+  "com.mitchellh.ghostty": {
+    "id": "com.mitchellh.ghostty",
+    "name": "Ghostty",
+    "icon": "com.mitchellh.ghostty",
+    "exec": "ghostty --gtk-single-instance=true"
+  },
+  "io.elementary.granite-7.demo": {
+    "id": "io.elementary.granite-7.demo",
+    "name": "Granite 7 Demo",
+    "icon": "io.elementary.granite-7",
+    "exec": "granite-7-demo"
+  },
+  "kcm_kaccounts": {
+    "id": "kcm_kaccounts",
+    "name": "Online Accounts",
+    "icon": "preferences-online-accounts",
+    "exec": "systemsettings kcm_kaccounts"
+  },
+  "org.kde.gwenview": {
+    "id": "org.kde.gwenview",
+    "name": "Gwenview",
+    "icon": "gwenview",
+    "exec": "gwenview"
+  },
+  "org.kde.gwenview_importer": {
+    "id": "org.kde.gwenview_importer",
+    "name": "Gwenview Importer",
+    "icon": "gwenview",
+    "exec": "gwenview_importer"
+  },
+  "org.kde.kate": {
+    "id": "org.kde.kate",
+    "name": "Kate",
+    "icon": "kate",
+    "exec": "kate -b"
+  },
+  "org.kde.kwrite": {
+    "id": "org.kde.kwrite",
+    "name": "KWrite",
+    "icon": "kwrite",
+    "exec": "kwrite"
+  },
+  "org.kde.kcalc": {
+    "id": "org.kde.kcalc",
+    "name": "KCalc",
+    "icon": "accessories-calculator",
+    "exec": "kcalc"
+  },
+  "org.kde.kdeconnect.app": {
+    "id": "org.kde.kdeconnect.app",
+    "name": "KDE Connect",
+    "icon": "kdeconnect",
+    "exec": "kdeconnect-app"
+  },
+  "org.kde.kdeconnect.daemon": {
+    "id": "org.kde.kdeconnect.daemon",
+    "name": "KDE Connect",
+    "icon": "kdeconnect",
+    "exec": "/usr/bin/kdeconnectd"
+  },
+  "org.kde.kdeconnect.handler": {
+    "id": "org.kde.kdeconnect.handler",
+    "name": "KDE Connect",
+    "icon": "kdeconnect",
+    "exec": "kdeconnect-handler"
+  },
+  "org.kde.kdeconnect.nonplasma": {
+    "id": "org.kde.kdeconnect.nonplasma",
+    "name": "KDE Connect Indicator",
+    "icon": "kdeconnect",
+    "exec": "kdeconnect-indicator"
+  },
+  "org.kde.kdeconnect.sms": {
+    "id": "org.kde.kdeconnect.sms",
+    "name": "KDE Connect SMS",
+    "icon": "kdeconnect",
+    "exec": "kdeconnect-sms"
+  },
+  "org.kde.konsole": {
+    "id": "org.kde.konsole",
+    "name": "Konsole",
+    "icon": "utilities-terminal",
+    "exec": "konsole"
+  },
+  "kvantummanager": {
+    "id": "kvantummanager",
+    "name": "Kvantum Manager",
+    "icon": "kvantum",
+    "exec": "kvantummanager"
+  },
+  "org.gnome.meld": {
+    "id": "org.gnome.Meld",
+    "name": "Meld",
+    "icon": "org.gnome.Meld",
+    "exec": "meld"
+  },
+  "nvim": {
+    "id": "nvim",
+    "name": "Neovim",
+    "icon": "nvim",
+    "exec": "nvim"
+  },
+  "nvtop": {
+    "id": "nvtop",
+    "name": "nvtop",
+    "icon": "nvtop",
+    "exec": "nvtop"
+  },
+  "nwg-displays": {
+    "id": "nwg-displays",
+    "name": "Displays Settings",
+    "icon": "nwg-displays",
+    "exec": "nwg-displays"
+  },
+  "nwg-look": {
+    "id": "nwg-look",
+    "name": "GTK Settings",
+    "icon": "nwg-look",
+    "exec": "nwg-look"
+  },
+  "nwg-panel-config": {
+    "id": "nwg-panel-config",
+    "name": "nwg-panel Settings",
+    "icon": "nwg-panel",
+    "exec": "nwg-panel-config"
+  },
+  "com.obsproject.studio": {
+    "id": "com.obsproject.Studio",
+    "name": "OBS Studio",
+    "icon": "com.obsproject.Studio",
+    "exec": "obs"
+  },
+  "okularapplication_comicbook": {
+    "id": "okularApplication_comicbook",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_djvu": {
+    "id": "okularApplication_djvu",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_dvi": {
+    "id": "okularApplication_dvi",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_epub": {
+    "id": "okularApplication_epub",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_fax": {
+    "id": "okularApplication_fax",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_fb": {
+    "id": "okularApplication_fb",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_ghostview": {
+    "id": "okularApplication_ghostview",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_kimgio": {
+    "id": "okularApplication_kimgio",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_md": {
+    "id": "okularApplication_md",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_mobi": {
+    "id": "okularApplication_mobi",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_pdf": {
+    "id": "okularApplication_pdf",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_tiff": {
+    "id": "okularApplication_tiff",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_txt": {
+    "id": "okularApplication_txt",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "okularapplication_xps": {
+    "id": "okularApplication_xps",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "org.kde.okular": {
+    "id": "org.kde.okular",
+    "name": "Okular",
+    "icon": "okular",
+    "exec": "okular"
+  },
+  "org.openrgb.openrgb": {
+    "id": "org.openrgb.OpenRGB",
+    "name": "OpenRGB",
+    "icon": "org.openrgb.OpenRGB",
+    "exec": "openrgb"
+  },
+  "org.kde.partitionmanager": {
+    "id": "org.kde.partitionmanager",
+    "name": "KDE Partition Manager",
+    "icon": "partitionmanager",
+    "exec": "partitionmanager"
+  },
+  "org.pulseaudio.pavucontrol": {
+    "id": "org.pulseaudio.pavucontrol",
+    "name": "Volume Control",
+    "icon": "org.pulseaudio.pavucontrol",
+    "exec": "pavucontrol"
+  },
+  "qemu": {
+    "id": "qemu",
+    "name": "QEMU",
+    "icon": "qemu",
+    "exec": "qemu"
+  },
+  "qt6ct": {
+    "id": "qt6ct",
+    "name": "Qt6 Settings",
+    "icon": "preferences-desktop-theme",
+    "exec": "qt6ct"
+  },
+  "org.quickshell": {
+    "id": "org.quickshell",
+    "name": "Quickshell",
+    "icon": "org.quickshell",
+    "exec": "org.quickshell"
+  },
+  "org.gnome.shotwell-viewer": {
+    "id": "org.gnome.Shotwell-Viewer",
+    "name": "Shotwell Viewer",
+    "icon": "org.gnome.Shotwell",
+    "exec": "shotwell"
+  },
+  "org.gnome.shotwell": {
+    "id": "org.gnome.Shotwell",
+    "name": "Shotwell",
+    "icon": "org.gnome.Shotwell",
+    "exec": "shotwell"
+  },
+  "spotify-launcher": {
+    "id": "spotify-launcher",
+    "name": "Spotify (Launcher)",
+    "icon": "spotify-launcher",
+    "exec": "spotify-launcher"
+  },
+  "org.gnome.papers-previewer": {
+    "id": "org.gnome.Papers-previewer",
+    "name": "Print Preview",
+    "icon": "document-print-preview",
+    "exec": "papers-previewer"
+  },
+  "org.gnome.papers": {
+    "id": "org.gnome.Papers",
+    "name": "Document Viewer",
+    "icon": "org.gnome.Papers",
+    "exec": "papers"
+  },
+  "org.gnome.nautiluspreviewer": {
+    "id": "org.gnome.NautilusPreviewer",
+    "name": "Sushi",
+    "icon": "org.gnome.NautilusPreviewer",
+    "exec": "sushi"
+  },
+  "vim": {
+    "id": "vim",
+    "name": "Vim",
+    "icon": "gvim",
+    "exec": "vim"
+  },
+  "welcome": {
+    "id": "welcome",
+    "name": "Welcome",
+    "icon": "endeavouros-icon",
+    "exec": "eos-welcome --once"
+  },
+  "com.microsoft.vscode.urlhandler": {
+    "id": "com.microsoft.VSCode.UrlHandler",
+    "name": "Visual Studio Code - URL Handler",
+    "icon": "vscode",
+    "exec": "code --open-url"
+  },
+  "com.microsoft.vscode": {
+    "id": "com.microsoft.VSCode",
+    "name": "Visual Studio Code",
+    "icon": "vscode",
+    "exec": "code"
+  },
+  "cartes-geo-handler": {
+    "id": "cartes-geo-handler",
+    "name": "Cartes",
+    "icon": "map-globe",
+    "exec": "kde-geo-uri-handler --coordinate-template \"https://cartes.app/?geo=<URI>\" --query-template \"https://cartes.app/?geo=<URI>\" --fallback \"https://cartes.app\""
+  },
+  "google-maps-geo-handler": {
+    "id": "google-maps-geo-handler",
+    "name": "Google Maps",
+    "icon": "map-globe",
+    "exec": "kde-geo-uri-handler --coordinate-template \"https://www.google.com/maps/@<LAT>,<LON>,<Z>z\" --query-template \"https://www.google.com/maps/search/<Q>\" --fallback \"https://www.google.com/maps/\""
+  },
+  "openstreetmap-geo-handler": {
+    "id": "openstreetmap-geo-handler",
+    "name": "OpenStreetMap",
+    "icon": "map-globe",
+    "exec": "kde-geo-uri-handler --coordinate-template \"https://www.openstreetmap.org/#map=<Z>/<LAT>/<LON>\" --query-template \"https://www.openstreetmap.org/search?query=<Q>\" --fallback \"https://www.openstreetmap.org\""
+  },
+  "wheelmap-geo-handler": {
+    "id": "wheelmap-geo-handler",
+    "name": "wheelmap.org",
+    "icon": "map-globe",
+    "exec": "kde-geo-uri-handler --coordinate-template \"https://wheelmap.org/?lat=<LAT>&lon=<LON>\" --query-template \"https://wheelmap.org/search?q=<Q>\" --fallback \"https://wheelmap.org\""
+  },
+  "org.kde.ksecretd": {
+    "id": "org.kde.ksecretd",
+    "name": "KDE Wallet Service",
+    "icon": "kwalletmanager",
+    "exec": "ksecretd"
+  },
+  "org.kde.kwalletd": {
+    "id": "org.kde.kwalletd",
+    "name": "KDE Wallet Service",
+    "icon": "kwalletmanager",
+    "exec": "kwalletd6"
+  },
+  "ktelnetservice6": {
+    "id": "ktelnetservice6",
+    "name": "KTelnetService",
+    "icon": "utilities-terminal",
+    "exec": "ktelnetservice6"
+  },
+  "org.kde.kiod6": {
+    "id": "org.kde.kiod6",
+    "name": "KIO",
+    "icon": "dialog-password",
+    "exec": "kiod6"
+  },
+  "org.kde.knewstuff-dialog6": {
+    "id": "org.kde.knewstuff-dialog6",
+    "name": "KNewStuff Dialog",
+    "icon": "get-hot-new-stuff",
+    "exec": "knewstuff-dialog6"
+  },
+  "kcm_bluetooth": {
+    "id": "kcm_bluetooth",
+    "name": "Bluetooth",
+    "icon": "preferences-system-bluetooth",
+    "exec": "systemsettings kcm_bluetooth"
+  },
+  "org.kde.bluedevilsendfile": {
+    "id": "org.kde.bluedevilsendfile",
+    "name": "Bluetooth File Transfer",
+    "icon": "preferences-system-bluetooth",
+    "exec": "bluedevil-sendfile -k"
+  },
+  "org.kde.bluedevilwizard": {
+    "id": "org.kde.bluedevilwizard",
+    "name": "Add Bluetooth Device",
+    "icon": "preferences-system-bluetooth",
+    "exec": "bluedevil-wizard"
+  },
+  "breezestyleconfig": {
+    "id": "breezestyleconfig",
+    "name": "Breeze Widget Style",
+    "icon": "preferences-desktop-theme",
+    "exec": "kcmshell6 breezestyleconfig"
+  },
+  "kcm_breezedecoration": {
+    "id": "kcm_breezedecoration",
+    "name": "Breeze Window Decoration",
+    "icon": "preferences-system-windows",
+    "exec": "kcmshell6 kcm_breezedecoration"
+  },
+  "btop": {
+    "id": "btop",
+    "name": "btop++",
+    "icon": "btop",
+    "exec": "btop"
+  },
+  "calibre-ebook-edit": {
+    "id": "calibre-ebook-edit",
+    "name": "E-book editor",
+    "icon": "calibre-ebook-edit",
+    "exec": "ebook-edit --detach"
+  },
+  "calibre-ebook-viewer": {
+    "id": "calibre-ebook-viewer",
+    "name": "E-book viewer",
+    "icon": "calibre-viewer",
+    "exec": "ebook-viewer --detach"
+  },
+  "calibre-gui": {
+    "id": "calibre-gui",
+    "name": "Calibre",
+    "icon": "calibre-gui",
+    "exec": "calibre --detach"
+  },
+  "calibre-lrfviewer": {
+    "id": "calibre-lrfviewer",
+    "name": "LRF viewer",
+    "icon": "calibre-viewer",
+    "exec": "lrfviewer"
+  },
+  "discord": {
+    "id": "discord",
+    "name": "Discord",
+    "icon": "discord",
+    "exec": "/usr/bin/discord --url --"
+  },
+  "eos-apps-info": {
+    "id": "eos-apps-info",
+    "name": "EndeavourOS apps info",
+    "icon": "endeavouros-icon",
+    "exec": "eos-apps-info"
+  },
+  "org.gnome.evince-previewer": {
+    "id": "org.gnome.Evince-previewer",
+    "name": "Print Preview",
+    "icon": "document-print-preview",
+    "exec": "evince-previewer"
+  },
+  "org.gnome.evince": {
+    "id": "org.gnome.Evince",
+    "name": "Document Viewer",
+    "icon": "org.gnome.Evince",
+    "exec": "evince"
+  },
+  "org.inkscape.inkscape": {
+    "id": "org.inkscape.Inkscape",
+    "name": "Inkscape",
+    "icon": "org.inkscape.Inkscape",
+    "exec": "inkscape"
+  },
+  "kcm_filetypes": {
+    "id": "kcm_filetypes",
+    "name": "File Associations",
+    "icon": "preferences-desktop-filetype-association",
+    "exec": "systemsettings kcm_filetypes"
+  },
+  "org.kde.keditfiletype": {
+    "id": "org.kde.keditfiletype",
+    "name": "File Type Editor",
+    "icon": "preferences-desktop-filetype-association",
+    "exec": "keditfiletype"
+  },
+  "org.kde.plasma.settings.open": {
+    "id": "org.kde.plasma.settings.open",
+    "name": "Open System Settings",
+    "icon": "systemsettings",
+    "exec": "plasma-open-settings"
+  },
+  "org.kde.kded6": {
+    "id": "org.kde.kded6",
+    "name": "KDED",
+    "icon": "kde-frameworks",
+    "exec": "org.kde.kded6"
+  },
+  "org.kde.knighttimed": {
+    "id": "org.kde.knighttimed",
+    "name": "Night Time Service",
+    "icon": "org.kde.knighttimed",
+    "exec": "/usr/lib/knighttimed"
+  },
+  "kcm_screenlocker": {
+    "id": "kcm_screenlocker",
+    "name": "Screen Locking",
+    "icon": "preferences-desktop-user-password",
+    "exec": "systemsettings kcm_screenlocker"
+  },
+  "kcm_animations": {
+    "id": "kcm_animations",
+    "name": "Animations",
+    "icon": "preferences-desktop-animations",
+    "exec": "systemsettings kcm_animations"
+  },
+  "kcm_kwin_effects": {
+    "id": "kcm_kwin_effects",
+    "name": "Desktop Effects",
+    "icon": "preferences-desktop-effects",
+    "exec": "systemsettings kcm_kwin_effects"
+  },
+  "kcm_kwin_scripts": {
+    "id": "kcm_kwin_scripts",
+    "name": "KWin Scripts",
+    "icon": "preferences-system-windows-actions",
+    "exec": "systemsettings kcm_kwin_scripts"
+  },
+  "kcm_kwin_virtualdesktops": {
+    "id": "kcm_kwin_virtualdesktops",
+    "name": "Virtual Desktops",
+    "icon": "preferences-desktop-virtual",
+    "exec": "systemsettings kcm_kwin_virtualdesktops"
+  },
+  "kcm_kwindecoration": {
+    "id": "kcm_kwindecoration",
+    "name": "Window Decorations",
+    "icon": "preferences-desktop-theme-windowdecorations",
+    "exec": "systemsettings kcm_kwindecoration"
+  },
+  "kcm_kwinoptions": {
+    "id": "kcm_kwinoptions",
+    "name": "Window Behavior",
+    "icon": "preferences-system-windows-actions",
+    "exec": "systemsettings kcm_kwinoptions"
+  },
+  "kcm_kwinrules": {
+    "id": "kcm_kwinrules",
+    "name": "Window Rules",
+    "icon": "preferences-system-windows-actions",
+    "exec": "systemsettings kcm_kwinrules"
+  },
+  "kcm_kwintabbox": {
+    "id": "kcm_kwintabbox",
+    "name": "Task Switcher",
+    "icon": "preferences-system-tabbox",
+    "exec": "systemsettings kcm_kwintabbox"
+  },
+  "kcm_kwinxwayland": {
+    "id": "kcm_kwinxwayland",
+    "name": "Legacy X11 App Support",
+    "icon": "xorg",
+    "exec": "systemsettings kcm_kwinxwayland"
+  },
+  "kcm_virtualkeyboard": {
+    "id": "kcm_virtualkeyboard",
+    "name": "Virtual Keyboard",
+    "icon": "input-keyboard-virtual",
+    "exec": "systemsettings kcm_virtualkeyboard"
+  },
+  "org.kde.kwin.dialoghelper": {
+    "id": "org.kde.kwin.dialoghelper",
+    "name": "KWin Dialog Helper",
+    "icon": "dialog-information",
+    "exec": ""
+  },
+  "org.kde.kwin.killer": {
+    "id": "org.kde.kwin.killer",
+    "name": "KWin Kill Helper",
+    "icon": "tools-report-bug",
+    "exec": "/usr/lib/kwin_killer_helper"
+  },
+  "org.freedesktop.impl.portal.desktop.kde": {
+    "id": "org.freedesktop.impl.portal.desktop.kde",
+    "name": "Portal",
+    "icon": "kde",
+    "exec": "/usr/lib/xdg-desktop-portal-kde"
+  },
+  "kcm_autostart": {
+    "id": "kcm_autostart",
+    "name": "Autostart",
+    "icon": "system-run",
+    "exec": "systemsettings kcm_autostart"
+  },
+  "kcm_colors": {
+    "id": "kcm_colors",
+    "name": "Colors",
+    "icon": "preferences-desktop-color",
+    "exec": "systemsettings kcm_colors"
+  },
+  "kcm_componentchooser": {
+    "id": "kcm_componentchooser",
+    "name": "Default Applications",
+    "icon": "preferences-desktop-default-applications",
+    "exec": "systemsettings kcm_componentchooser"
+  },
+  "kcm_cursortheme": {
+    "id": "kcm_cursortheme",
+    "name": "Pointers",
+    "icon": "preferences-desktop-cursors",
+    "exec": "systemsettings kcm_cursortheme"
+  },
+  "kcm_desktoptheme": {
+    "id": "kcm_desktoptheme",
+    "name": "Plasma Style",
+    "icon": "preferences-desktop-plasma-theme",
+    "exec": "systemsettings kcm_desktoptheme"
+  },
+  "kcm_feedback": {
+    "id": "kcm_feedback",
+    "name": "User Feedback",
+    "icon": "preferences-desktop-feedback",
+    "exec": "systemsettings kcm_feedback"
+  },
+  "kcm_fontinst": {
+    "id": "kcm_fontinst",
+    "name": "Font Management",
+    "icon": "preferences-desktop-font-installer",
+    "exec": "systemsettings kcm_fontinst"
+  },
+  "kcm_fonts": {
+    "id": "kcm_fonts",
+    "name": "Fonts",
+    "icon": "preferences-desktop-font",
+    "exec": "systemsettings kcm_fonts"
+  },
+  "kcm_icons": {
+    "id": "kcm_icons",
+    "name": "Icons",
+    "icon": "preferences-desktop-icons",
+    "exec": "systemsettings kcm_icons"
+  },
+  "kcm_lookandfeel": {
+    "id": "kcm_lookandfeel",
+    "name": "Global Theme",
+    "icon": "preferences-desktop-theme-global",
+    "exec": "systemsettings kcm_lookandfeel"
+  },
+  "kcm_nightlight": {
+    "id": "kcm_nightlight",
+    "name": "Night Light",
+    "icon": "redshift-status-on",
+    "exec": "systemsettings kcm_nightlight"
+  },
+  "kcm_nighttime": {
+    "id": "kcm_nighttime",
+    "name": "Day-Night Cycle",
+    "icon": "lighttable",
+    "exec": "systemsettings kcm_nighttime"
+  },
+  "kcm_notifications": {
+    "id": "kcm_notifications",
+    "name": "Notifications",
+    "icon": "preferences-desktop-notification-bell",
+    "exec": "systemsettings kcm_notifications"
+  },
+  "kcm_regionandlang": {
+    "id": "kcm_regionandlang",
+    "name": "Region & Language",
+    "icon": "preferences-desktop-locale",
+    "exec": "systemsettings kcm_regionandlang"
+  },
+  "kcm_soundtheme": {
+    "id": "kcm_soundtheme",
+    "name": "System Sounds",
+    "icon": "emblem-music-symbolic",
+    "exec": "systemsettings kcm_soundtheme"
+  },
+  "kcm_style": {
+    "id": "kcm_style",
+    "name": "Application Style",
+    "icon": "preferences-desktop-theme-applications",
+    "exec": "systemsettings kcm_style"
+  },
+  "kcm_users": {
+    "id": "kcm_users",
+    "name": "Users",
+    "icon": "preferences-system-users",
+    "exec": "systemsettings kcm_users"
+  },
+  "kcm_wallpaper": {
+    "id": "kcm_wallpaper",
+    "name": "Wallpaper",
+    "icon": "preferences-desktop-wallpaper",
+    "exec": "systemsettings kcm_wallpaper"
+  },
+  "org.kde.baloorunner": {
+    "id": "org.kde.baloorunner",
+    "name": "File Search",
+    "icon": "baloo",
+    "exec": "org.kde.baloorunner"
+  },
+  "org.kde.kcolorschemeeditor": {
+    "id": "org.kde.kcolorschemeeditor",
+    "name": "KColorSchemeEditor",
+    "icon": "preferences-desktop-color",
+    "exec": "kcolorschemeeditor"
+  },
+  "org.kde.kfontinst": {
+    "id": "org.kde.kfontinst",
+    "name": "KFontInst",
+    "icon": "preferences-desktop-font-installer",
+    "exec": "kfontinst"
+  },
+  "org.kde.kfontview": {
+    "id": "org.kde.kfontview",
+    "name": "KFontView",
+    "icon": "kfontview",
+    "exec": "kfontview"
+  },
+  "org.kde.klipper": {
+    "id": "org.kde.klipper",
+    "name": "Klipper",
+    "icon": "klipper",
+    "exec": "/usr/bin/false"
+  },
+  "org.kde.plasma-fallback-session-save": {
+    "id": "org.kde.plasma-fallback-session-save",
+    "name": "Plasma Session Save",
+    "icon": "plasmashell",
+    "exec": "/usr/lib/plasma-fallback-session-save"
+  },
+  "org.kde.plasma-interactiveconsole": {
+    "id": "org.kde.plasma-interactiveconsole",
+    "name": "Desktop Shell Scripting Console",
+    "icon": "plasmashell",
+    "exec": "org.kde.plasma-interactiveconsole"
+  },
+  "org.kde.plasmashell": {
+    "id": "org.kde.plasmashell",
+    "name": "Plasma",
+    "icon": "plasma-symbolic",
+    "exec": "/usr/bin/plasmashell"
+  },
+  "org.kde.plasmawindowed": {
+    "id": "org.kde.plasmawindowed",
+    "name": "Plasma Windowed",
+    "icon": "plasma",
+    "exec": "/usr/bin/plasmawindowed"
+  },
+  "org.kde.secretprompter": {
+    "id": "org.kde.secretprompter",
+    "name": "Secret Prompter",
+    "icon": "system-user-prompt",
+    "exec": "org.kde.secretprompter"
+  },
+  "org.keepassxc.keepassxc": {
+    "id": "org.keepassxc.KeePassXC",
+    "name": "KeePassXC",
+    "icon": "keepassxc",
+    "exec": "keepassxc"
+  },
+  "kdesystemsettings": {
+    "id": "kdesystemsettings",
+    "name": "KDE System Settings",
+    "icon": "preferences-system",
+    "exec": "systemsettings"
+  },
+  "systemsettings": {
+    "id": "systemsettings",
+    "name": "System Settings",
+    "icon": "preferences-system",
+    "exec": "systemsettings kcm_lookandfeel"
+  },
+  "kcm_about-distro": {
+    "id": "kcm_about-distro",
+    "name": "About this System",
+    "icon": "ktip",
+    "exec": "systemsettings kcm_about-distro"
+  },
+  "org.kde.kinfocenter": {
+    "id": "org.kde.kinfocenter",
+    "name": "Info Center",
+    "icon": "hwinfo",
+    "exec": "kinfocenter"
+  },
+  "org.kde.kmenuedit": {
+    "id": "org.kde.kmenuedit",
+    "name": "Menu Editor",
+    "icon": "kmenuedit",
+    "exec": "kmenuedit"
+  },
+  "kcm_kscreen": {
+    "id": "kcm_kscreen",
+    "name": "Display Configuration",
+    "icon": "preferences-desktop-display-randr",
+    "exec": "systemsettings kcm_kscreen"
+  },
+  "org.kde.plasma.browser_integration.host": {
+    "id": "org.kde.plasma.browser_integration.host",
+    "name": "Plasma Browser Integration Host",
+    "icon": "plasma-browser-integration",
+    "exec": "/usr/bin/plasma-browser-integration-host"
+  },
+  "org.kde.polkit-kde-authentication-agent-1": {
+    "id": "org.kde.polkit-kde-authentication-agent-1",
+    "name": "PolicyKit Authentication Agent",
+    "icon": "dialog-password",
+    "exec": "/usr/lib/polkit-kde-authentication-agent-1"
+  },
+  "kcm_mobile_power": {
+    "id": "kcm_mobile_power",
+    "name": "Energy",
+    "icon": "preferences-system-power-management",
+    "exec": "systemsettings kcm_mobile_power"
+  },
+  "kcm_powerdevilprofilesconfig": {
+    "id": "kcm_powerdevilprofilesconfig",
+    "name": "Power Management",
+    "icon": "preferences-system-power-management",
+    "exec": "systemsettings kcm_powerdevilprofilesconfig"
+  },
+  "kaccess": {
+    "id": "kaccess",
+    "name": "Accessibility",
+    "icon": "kaccess",
+    "exec": "kaccess"
+  },
+  "kcm_access": {
+    "id": "kcm_access",
+    "name": "Accessibility",
+    "icon": "preferences-desktop-accessibility",
+    "exec": "systemsettings kcm_access"
+  },
+  "kcm_activities": {
+    "id": "kcm_activities",
+    "name": "Activities",
+    "icon": "preferences-desktop-activities",
+    "exec": "systemsettings kcm_activities"
+  },
+  "kcm_baloofile": {
+    "id": "kcm_baloofile",
+    "name": "File Search",
+    "icon": "preferences-desktop-baloo",
+    "exec": "systemsettings kcm_baloofile"
+  },
+  "kcm_clock": {
+    "id": "kcm_clock",
+    "name": "Date & Time",
+    "icon": "preferences-system-time",
+    "exec": "systemsettings kcm_clock"
+  },
+  "kcm_desktoppaths": {
+    "id": "kcm_desktoppaths",
+    "name": "Locations",
+    "icon": "system-file-manager",
+    "exec": "systemsettings kcm_desktoppaths"
+  },
+  "kcm_gamecontroller": {
+    "id": "kcm_gamecontroller",
+    "name": "Game Controller",
+    "icon": "preferences-desktop-gaming",
+    "exec": "systemsettings kcm_gamecontroller"
+  },
+  "kcm_kded": {
+    "id": "kcm_kded",
+    "name": "Background Services",
+    "icon": "preferences-system-session-services",
+    "exec": "kcmshell6 kcm_kded"
+  },
+  "kcm_keyboard": {
+    "id": "kcm_keyboard",
+    "name": "Keyboard",
+    "icon": "preferences-desktop-keyboard",
+    "exec": "systemsettings kcm_keyboard"
+  },
+  "kcm_keys": {
+    "id": "kcm_keys",
+    "name": "Shortcuts",
+    "icon": "preferences-desktop-keyboard-shortcut",
+    "exec": "systemsettings kcm_keys"
+  },
+  "kcm_krunnersettings": {
+    "id": "kcm_krunnersettings",
+    "name": "KRunner Settings",
+    "icon": "krunner",
+    "exec": "kcmshell6 kcm_krunnersettings"
+  },
+  "kcm_landingpage": {
+    "id": "kcm_landingpage",
+    "name": "Quick Settings",
+    "icon": "preferences-desktop",
+    "exec": "systemsettings kcm_landingpage"
+  },
+  "kcm_mouse": {
+    "id": "kcm_mouse",
+    "name": "Mouse",
+    "icon": "preferences-desktop-mouse",
+    "exec": "systemsettings kcm_mouse"
+  },
+  "kcm_plasmasearch": {
+    "id": "kcm_plasmasearch",
+    "name": "Plasma Search",
+    "icon": "plasma-search",
+    "exec": "systemsettings kcm_plasmasearch"
+  },
+  "kcm_qtquicksettings": {
+    "id": "kcm_qtquicksettings",
+    "name": "Plasma Renderer",
+    "icon": "preferences-desktop-locale",
+    "exec": "kcmshell6 kcm_qtquicksettings"
+  },
+  "kcm_recentfiles": {
+    "id": "kcm_recentFiles",
+    "name": "Recent Files",
+    "icon": "preferences-system-time",
+    "exec": "systemsettings kcm_recentFiles"
+  },
+  "kcm_smserver": {
+    "id": "kcm_smserver",
+    "name": "Desktop Session",
+    "icon": "system-log-out",
+    "exec": "systemsettings kcm_smserver"
+  },
+  "kcm_solid_actions": {
+    "id": "kcm_solid_actions",
+    "name": "Device Actions",
+    "icon": "system-run",
+    "exec": "systemsettings kcm_solid_actions"
+  },
+  "kcm_spellchecking": {
+    "id": "kcm_spellchecking",
+    "name": "Spell Check",
+    "icon": "tools-check-spelling",
+    "exec": "systemsettings kcm_spellchecking"
+  },
+  "kcm_splashscreen": {
+    "id": "kcm_splashscreen",
+    "name": "Splash Screen",
+    "icon": "preferences-system-splash",
+    "exec": "systemsettings kcm_splashscreen"
+  },
+  "kcm_tablet": {
+    "id": "kcm_tablet",
+    "name": "Drawing Tablet",
+    "icon": "preferences-desktop-tablet",
+    "exec": "systemsettings kcm_tablet"
+  },
+  "kcm_touchpad": {
+    "id": "kcm_touchpad",
+    "name": "Touchpad",
+    "icon": "preferences-desktop-touchpad",
+    "exec": "systemsettings kcm_touchpad"
+  },
+  "kcm_touchscreen": {
+    "id": "kcm_touchscreen",
+    "name": "Touchscreen",
+    "icon": "preferences-desktop-touchscreen",
+    "exec": "systemsettings kcm_touchscreen"
+  },
+  "kcm_workspace": {
+    "id": "kcm_workspace",
+    "name": "General Behavior",
+    "icon": "preferences-desktop",
+    "exec": "systemsettings kcm_workspace"
+  },
+  "org.kde.knetattach": {
+    "id": "org.kde.knetattach",
+    "name": "KNetAttach",
+    "icon": "knetattach",
+    "exec": "knetattach"
+  },
+  "org.kde.plasma.emojier": {
+    "id": "org.kde.plasma.emojier",
+    "name": "Emoji Selector",
+    "icon": "preferences-desktop-emoticons",
+    "exec": "plasma-emojier"
+  },
+  "kcm_disks": {
+    "id": "kcm_disks",
+    "name": "SMART Status",
+    "icon": "preferences-smart-status",
+    "exec": "kcmshell6 kcm_disks"
+  },
+  "kcm_plasmakeyboard": {
+    "id": "kcm_plasmakeyboard",
+    "name": "On-Screen Keyboard",
+    "icon": "input-keyboard",
+    "exec": "systemsettings kcm_plasmakeyboard"
+  },
+  "org.kde.plasma.keyboard": {
+    "id": "org.kde.plasma.keyboard",
+    "name": "Plasma Keyboard",
+    "icon": "input-keyboard-virtual",
+    "exec": "plasma-keyboard"
+  },
+  "kcm_plasmalogin": {
+    "id": "kcm_plasmalogin",
+    "name": "Login Screen",
+    "icon": "preferences-system-login",
+    "exec": "systemsettings kcm_plasmalogin"
+  },
+  "kcm_cellular_network": {
+    "id": "kcm_cellular_network",
+    "name": "Cellular Network",
+    "icon": "smartphone",
+    "exec": "systemsettings kcm_cellular_network"
+  },
+  "kcm_mobile_hotspot": {
+    "id": "kcm_mobile_hotspot",
+    "name": "Hotspot",
+    "icon": "network-wireless-hotspot",
+    "exec": "systemsettings kcm_mobile_hotspot"
+  },
+  "kcm_mobile_wifi": {
+    "id": "kcm_mobile_wifi",
+    "name": "Wi-Fi",
+    "icon": "network-wireless-symbolic",
+    "exec": "systemsettings kcm_mobile_wifi"
+  },
+  "kcm_mobile_wired": {
+    "id": "kcm_mobile_wired",
+    "name": "Wired Network",
+    "icon": "network-wired-symbolic",
+    "exec": "systemsettings kcm_mobile_wired"
+  },
+  "kcm_networkmanagement": {
+    "id": "kcm_networkmanagement",
+    "name": "Wi-Fi & Networking",
+    "icon": "preferences-system-network",
+    "exec": "systemsettings kcm_networkmanagement"
+  },
+  "org.kde.vpnimport": {
+    "id": "org.kde.vpnimport",
+    "name": "VPN Importer",
+    "icon": "network-vpn",
+    "exec": "systemsettings kcm_networkmanagement --args VPN="
+  },
+  "kcm_pulseaudio": {
+    "id": "kcm_pulseaudio",
+    "name": "Sound",
+    "icon": "preferences-desktop-sound",
+    "exec": "systemsettings kcm_pulseaudio"
+  },
+  "org.kde.plasma-systemmonitor": {
+    "id": "org.kde.plasma-systemmonitor",
+    "name": "System Monitor",
+    "icon": "utilities-system-monitor",
+    "exec": "plasma-systemmonitor"
+  },
+  "kcm_printer_manager": {
+    "id": "kcm_printer_manager",
+    "name": "Printers",
+    "icon": "preferences-devices-printer",
+    "exec": "systemsettings kcm_printer_manager"
+  },
+  "org.kde.configureprinter": {
+    "id": "org.kde.ConfigurePrinter",
+    "name": "Configure Printer",
+    "icon": "printer",
+    "exec": "configure-printer"
+  },
+  "org.kde.plasma.printqueue": {
+    "id": "org.kde.plasma.printqueue",
+    "name": "Plasma Print Queue Manager",
+    "icon": "printer",
+    "exec": "plasma-print-queue"
+  },
+  "re.fossplant.songrec": {
+    "id": "re.fossplant.songrec",
+    "name": "SongRec",
+    "icon": "re.fossplant.songrec",
+    "exec": "songrec gui"
+  },
+  "org.kde.spectacle": {
+    "id": "org.kde.spectacle",
+    "name": "Spectacle",
+    "icon": "spectacle",
+    "exec": "/usr/bin/spectacle"
+  },
+  "org.mozilla.thunderbird": {
+    "id": "org.mozilla.Thunderbird",
+    "name": "Thunderbird",
+    "icon": "org.mozilla.Thunderbird",
+    "exec": "thunderbird"
+  },
+  "timeshift-gtk": {
+    "id": "timeshift-gtk",
+    "name": "Timeshift",
+    "icon": "timeshift",
+    "exec": "timeshift-launcher"
+  },
+  "xdg-desktop-portal-gnome": {
+    "id": "xdg-desktop-portal-gnome",
+    "name": "Portal",
+    "icon": "applications-system-symbolic",
+    "exec": "/usr/lib/xdg-desktop-portal-gnome"
+  },
+  "com.bhyoo.krema": {
+    "id": "com.bhyoo.krema",
+    "name": "Krema",
+    "icon": "com.bhyoo.krema",
+    "exec": "/usr/bin/krema"
+  },
+  "ryogami": {
+    "id": "ryogami",
+    "name": "Ryogami Wallpapers",
+    "icon": "ryogami",
+    "exec": "ryogami wallpaper ui"
+  },
+  "compress-video": {
+    "id": "compress-video",
+    "name": "Compress video",
+    "icon": "video-x-generic",
+    "exec": "ryoku-shell compress"
+  },
+  "install-app": {
+    "id": "install-app",
+    "name": "Install app",
+    "icon": "system-software-install",
+    "exec": "ryoku-shell install"
+  },
+  "ryoku-hub": {
+    "id": "ryoku-hub",
+    "name": "Ryoku Hub",
+    "icon": "ryoku-hub",
+    "exec": "ryoku-shell hub open"
+  },
+  "ryoku-nvim": {
+    "id": "ryoku-nvim",
+    "name": "Neovim",
+    "icon": "nvim",
+    "exec": "kitty -e nvim"
+  },
+  "ryostore": {
+    "id": "ryostore",
+    "name": "Ryostore",
+    "icon": "ryostore",
+    "exec": "env DISABLE_MANGOHUD=1 flock -n -o /tmp/ryostore.lock qs -c ryostore"
+  },
+  "ryovm": {
+    "id": "ryovm",
+    "name": "Ryoport",
+    "icon": "ryovm",
+    "exec": "flock -n -o /tmp/ryovm.lock qs -c ryovm"
+  },
+  "rashin-app": {
+    "id": "rashin-app",
+    "name": "Rashin",
+    "icon": "rashin-app",
+    "exec": "rashin-app"
+  },
+  "ryotunes": {
+    "id": "ryotunes",
+    "name": "Ryotunes",
+    "icon": "ryotunes",
+    "exec": "ryotunes"
+  },
+  "chromium": {
+    "id": "chromium",
+    "name": "Chromium",
+    "icon": "chromium",
+    "exec": "chromium --incognito"
+  },
+  "cmake-gui": {
+    "id": "cmake-gui",
+    "name": "CMake",
+    "icon": "CMakeSetup",
+    "exec": "cmake-gui"
+  },
+  "firefox": {
+    "id": "firefox",
+    "name": "Firefox",
+    "icon": "firefox",
+    "exec": "/usr/lib/firefox/firefox"
+  },
+  "gimp": {
+    "id": "gimp",
+    "name": "GNU Image Manipulation Program",
+    "icon": "gimp",
+    "exec": "gimp-3.2"
+  },
+  "org.gnome.gthumb": {
+    "id": "org.gnome.gthumb",
+    "name": "Thumbnails",
+    "icon": "org.gnome.gthumb",
+    "exec": "gthumb"
+  },
+  "mpv": {
+    "id": "mpv",
+    "name": "mpv Media Player",
+    "icon": "mpv",
+    "exec": "mpv --player-operation-mode=pseudo-gui --"
+  },
+  "org.kde.haruna": {
+    "id": "org.kde.haruna",
+    "name": "Haruna",
+    "icon": "haruna",
+    "exec": "haruna"
+  },
+  "imv-dir": {
+    "id": "imv-dir",
+    "name": "imv-dir",
+    "icon": "multimedia-photo-viewer",
+    "exec": "imv-dir"
+  },
+  "imv": {
+    "id": "imv",
+    "name": "imv",
+    "icon": "multimedia-photo-viewer",
+    "exec": "imv"
+  },
+  "ipython": {
+    "id": "ipython",
+    "name": "ipython",
+    "icon": "ipython",
+    "exec": "ipython"
+  },
+  "kitty-open": {
+    "id": "kitty-open",
+    "name": "kitty URL Launcher",
+    "icon": "kitty",
+    "exec": "kitty +open"
+  },
+  "kitty": {
+    "id": "kitty",
+    "name": "kitty",
+    "icon": "kitty",
+    "exec": "kitty"
+  },
+  "libreoffice-base": {
+    "id": "libreoffice-base",
+    "name": "LibreOffice Base",
+    "icon": "document-new",
+    "exec": "libreoffice --base"
+  },
+  "libreoffice-calc": {
+    "id": "libreoffice-calc",
+    "name": "LibreOffice Calc",
+    "icon": "document-new",
+    "exec": "libreoffice --calc"
+  },
+  "libreoffice-draw": {
+    "id": "libreoffice-draw",
+    "name": "LibreOffice Draw",
+    "icon": "document-new",
+    "exec": "libreoffice --draw"
+  },
+  "libreoffice-impress": {
+    "id": "libreoffice-impress",
+    "name": "LibreOffice Impress",
+    "icon": "document-new",
+    "exec": "libreoffice --impress"
+  },
+  "libreoffice-math": {
+    "id": "libreoffice-math",
+    "name": "LibreOffice Math",
+    "icon": "document-new",
+    "exec": "libreoffice --math"
+  },
+  "libreoffice-startcenter": {
+    "id": "libreoffice-startcenter",
+    "name": "LibreOffice",
+    "icon": "libreoffice-startcenter",
+    "exec": "libreoffice"
+  },
+  "libreoffice-writer": {
+    "id": "libreoffice-writer",
+    "name": "LibreOffice Writer",
+    "icon": "document-new",
+    "exec": "libreoffice --writer"
+  },
+  "libreoffice-xsltfilter": {
+    "id": "libreoffice-xsltfilter",
+    "name": "LibreOffice XSLT based filters",
+    "icon": "libreoffice-xsltfilter",
+    "exec": "libreoffice"
+  },
+  "nemo-autorun-software": {
+    "id": "nemo-autorun-software",
+    "name": "Autorun Prompt",
+    "icon": "application-x-executable",
+    "exec": "nemo-autorun-software"
+  },
+  "nemo-autostart": {
+    "id": "nemo-autostart",
+    "name": "Nemo",
+    "icon": "nemo-autostart",
+    "exec": "nemo-desktop"
+  },
+  "nemo": {
+    "id": "nemo",
+    "name": "Files",
+    "icon": "system-file-manager",
+    "exec": "nemo computer:///"
+  },
+  "vlc-openbd": {
+    "id": "vlc-openbd",
+    "name": "VLC media player (Blu-ray)",
+    "icon": "vlc",
+    "exec": "/usr/bin/vlc --started-from-file bluray://"
+  },
+  "vlc-opencda": {
+    "id": "vlc-opencda",
+    "name": "VLC media player (Audio CD)",
+    "icon": "vlc",
+    "exec": "/usr/bin/vlc --started-from-file cdda://"
+  },
+  "vlc-opendvd": {
+    "id": "vlc-opendvd",
+    "name": "VLC media player (DVD)",
+    "icon": "vlc",
+    "exec": "/usr/bin/vlc --started-from-file dvd://"
+  },
+  "vlc-openvcd": {
+    "id": "vlc-openvcd",
+    "name": "VLC media player (VCD)",
+    "icon": "vlc",
+    "exec": "/usr/bin/vlc --started-from-file vcd://"
+  },
+  "vlc": {
+    "id": "vlc",
+    "name": "VLC media player",
+    "icon": "vlc",
+    "exec": "/usr/bin/vlc --started-from-file"
+  },
+  "org.x.editor": {
+    "id": "org.x.editor",
+    "name": "Text Editor",
+    "icon": "accessories-text-editor",
+    "exec": "xed"
+  },
+  "xreader": {
+    "id": "xreader",
+    "name": "Document Viewer",
+    "icon": "xreader",
+    "exec": "xreader"
+  },
+  "codex-desktop": {
+    "id": "codex-desktop",
+    "name": "ChatGPT Community",
+    "icon": "codex-desktop",
+    "exec": "env BAMF_DESKTOP_FILE_HINT=/usr/share/applications/codex-desktop.desktop CHROME_DESKTOP=codex-desktop.desktop /usr/bin/codex-desktop"
+  },
+  "eos-update": {
+    "id": "eos-update",
+    "name": "eos-update",
+    "icon": "endeavouros-icon",
+    "exec": "bash -c \"echo '==> eos-update --aur'; eos-update --aur; eos-sleep-counter 60\""
+  },
+  "eos-log-tool": {
+    "id": "eos-log-tool",
+    "name": "EndeavourOS log tool",
+    "icon": "endeavouros-icon",
+    "exec": "/usr/bin/eos-log-tool"
+  },
+  "net.local.vicinae": {
+    "id": "net.local.vicinae",
+    "name": "Vicinae Launcher",
+    "icon": "net.local.vicinae",
+    "exec": "vicinae"
+  },
+  "normcap": {
+    "id": "normcap",
+    "name": "NormCap",
+    "icon": "input-tablet",
+    "exec": "/home/raunakxshrivastva/.local/bin/normcap.AppImage"
+  },
+  "appimagekit_03af97aa9941de10b534ae648cefbcd6-obsidian": {
+    "id": "appimagekit_03af97aa9941de10b534ae648cefbcd6-Obsidian",
+    "name": "Obsidian (1.13.6)",
+    "icon": "appimagekit_03af97aa9941de10b534ae648cefbcd6_obsidian",
+    "exec": "/home/raunakxshrivastva/Applications/Obsidian-1.13.6_a1c6868aa6e0ea5ec71a4b976166eb10.AppImage --no-sandbox"
+  },
+  "userapp-zen-wq5lt3": {
+    "id": "userapp-Zen-WQ5LT3",
+    "name": "Zen",
+    "icon": "userapp-Zen-WQ5LT3",
+    "exec": "/home/raunakxshrivastva/Downloads/zen/zen"
+  },
+  "userapp-zen-j16vt3": {
+    "id": "userapp-Zen-J16VT3",
+    "name": "Zen",
+    "icon": "userapp-Zen-J16VT3",
+    "exec": "/opt/zen-browser-bin/zen"
+  },
+  "appimagekit_0ada2c161b068d9b725d53af87dd44d0-flare": {
+    "id": "appimagekit_0ada2c161b068d9b725d53af87dd44d0-flare",
+    "name": "flare (1)",
+    "icon": "appimagekit_0ada2c161b068d9b725d53af87dd44d0_flare",
+    "exec": "/home/raunakxshrivastva/Applications/flare_0.1.0_amd64_aed5239d6e968891e2c14c006f67a537.AppImage"
+  },
+  "whisper-writer": {
+    "id": "whisper-writer",
+    "name": "Whisper Writer",
+    "icon": "audio-input-microphone",
+    "exec": "/home/raunakxshrivastva/.local/bin/whisper-writer"
+  },
+  "screen-ocr": {
+    "id": "screen-ocr",
+    "name": "Screen OCR Text Grabber",
+    "icon": "font-x-generic",
+    "exec": "/home/raunakxshrivastva/.local/bin/ocr-to-clipboard"
+  },
+  "appimagekit_39294c91ad36ded9ec4898bf2c6a7752-normcap": {
+    "id": "appimagekit_39294c91ad36ded9ec4898bf2c6a7752-NormCap",
+    "name": "NormCap (0.6.0)",
+    "icon": "appimagekit_39294c91ad36ded9ec4898bf2c6a7752_eu.dynobo.normcap",
+    "exec": "/home/raunakxshrivastva/Applications/normcap_75f4f4b2a4a952f3a97074466336f2bd.AppImage"
+  },
+  "waypaper": {
+    "id": "waypaper",
+    "name": "Waypaper",
+    "icon": "preferences-desktop-wallpaper",
+    "exec": "/home/raunakxshrivastva/.local/share/waypaper-venv/bin/waypaper"
+  },
+  "matugen": {
+    "id": "matugen",
+    "name": "Matugen Theme Generator",
+    "icon": "preferences-desktop-theme",
+    "exec": "/home/raunakxshrivastva/.local/share/waypaper-venv/bin/waypaper"
+  },
+  "scan-pdf-library": {
+    "id": "scan-pdf-library",
+    "name": "Scan & Auto-Import All System PDFs",
+    "icon": "document-open-recent",
+    "exec": "/home/raunakxshrivastva/.local/bin/auto-import-all-system-pdfs"
+  },
+  "pdf-auto-library": {
+    "id": "pdf-auto-library",
+    "name": "System PDF Auto-Bookshelf",
+    "icon": "document-open-recent",
+    "exec": "/home/raunakxshrivastva/.local/bin/pdf-auto-library"
+  },
+  "appimagekit_dce3b6c2976ef354aabff434b51b9b1e-koodo_reader": {
+    "id": "appimagekit_dce3b6c2976ef354aabff434b51b9b1e-Koodo_Reader",
+    "name": "Koodo Reader (2.4.3)",
+    "icon": "appimagekit_dce3b6c2976ef354aabff434b51b9b1e_koodo-reader",
+    "exec": "/home/raunakxshrivastva/Applications/Koodo-Reader-2.4.3-x86_64_05506b58e5a10431609a05346b80ce3b.AppImage --no-sandbox"
+  },
+  "spicetify": {
+    "id": "spicetify",
+    "name": "Spicetify (Spotify)",
+    "icon": "spotify",
+    "exec": "flatpak run com.spotify.Client"
+  },
+  "morgen": {
+    "id": "morgen",
+    "name": "Morgen Calendar",
+    "icon": "/home/raunakxshrivastva/.local/share/morgen_app/usr/share/icons/hicolor/512x512/apps/morgen.png",
+    "exec": "/home/raunakxshrivastva/.local/bin/morgen"
+  },
+  "appimagekit_4373d915129c8334ad05d9fe67f27ce0-landrop": {
+    "id": "appimagekit_4373d915129c8334ad05d9fe67f27ce0-LANDrop",
+    "name": "LANDrop (2.7.2)",
+    "icon": "appimagekit_4373d915129c8334ad05d9fe67f27ce0_landrop-v2-electron",
+    "exec": "/home/raunakxshrivastva/Applications/LANDrop-2.7.2-linux-x86_64_dfbb8a3c66e5d23793ee000b03834fd8.AppImage --no-sandbox"
+  },
+  "glava": {
+    "id": "glava",
+    "name": "GLava 3D Audio Visualizer",
+    "icon": "audio-headphones",
+    "exec": "/home/raunakxshrivastva/.local/bin/glava-toggle"
+  },
+  "conky-manager2": {
+    "id": "conky-manager2",
+    "name": "Conky Manager 2",
+    "icon": "conky-manager2",
+    "exec": "/home/raunakxshrivastva/.local/bin/conky-manager2"
+  },
+  "appimagekit_b5f891ed5d97b53bed00ec9bfbc51f61-typewhisper": {
+    "id": "appimagekit_b5f891ed5d97b53bed00ec9bfbc51f61-TypeWhisper",
+    "name": "TypeWhisper (0.13.0)",
+    "icon": "appimagekit_b5f891ed5d97b53bed00ec9bfbc51f61_typewhisper",
+    "exec": "/home/raunakxshrivastva/Applications/TypeWhisper-0.13.0-x86_64_32ce746c4cd5b69db73fe341feafb5be.AppImage"
+  },
+  "espanso-gui": {
+    "id": "espanso-gui",
+    "name": "Espanso GUI Manager",
+    "icon": "io.unobserved.espansoGUI",
+    "exec": "/home/raunakxshrivastva/.local/bin/espanso-gui"
+  },
+  "opencode-desktop": {
+    "id": "opencode-desktop",
+    "name": "OpenCode Desktop",
+    "icon": "/home/raunakxshrivastva/.local/share/icons/hicolor/128x128/apps/ai.opencode.desktop.png",
+    "exec": "/home/raunakxshrivastva/.local/opt/OpenCode/ai.opencode.desktop"
+  },
+  "conky": {
+    "id": "conky",
+    "name": "conky",
+    "icon": "conky-logomark-violet",
+    "exec": "conky --daemonize --pause=1"
+  },
+  "io.unobserved.espansogui": {
+    "id": "io.unobserved.espansoGUI",
+    "name": "espansoGUI",
+    "icon": "io.unobserved.espansoGUI",
+    "exec": "espanso-gui"
+  },
+  "ai-linux-assistant": {
+    "id": "ai-linux-assistant",
+    "name": "AI Linux Assistant",
+    "icon": "ai-linux-assistant",
+    "exec": "env AI_LINUX_DESKTOP=1 /home/raunakxshrivastva/AI_Linux_Assistant/ai-linux"
+  },
+  "spotube": {
+    "id": "spotube",
+    "name": "Spotube",
+    "icon": "/usr/share/icons/spotube/spotube-logo.png",
+    "exec": "env ALL_PROXY=socks5://127.0.0.1:1080 HTTP_PROXY=socks5://127.0.0.1:1080 HTTPS_PROXY=socks5://127.0.0.1:1080 all_proxy=socks5://127.0.0.1:1080 http_proxy=socks5://127.0.0.1:1080 https_proxy=socks5://127.0.0.1:1080 /usr/share/spotube-bin/spotube"
+  },
+  "jarvis": {
+    "id": "jarvis",
+    "name": "J.A.R.V.I.S",
+    "icon": "utilities-terminal",
+    "exec": "python3 /home/raunakxshrivastva/.local/bin/jarvis-gui.py"
+  },
+  "jarvis-voice": {
+    "id": "jarvis-voice",
+    "name": "Jarvis Voice",
+    "icon": "microphone",
+    "exec": "/home/raunakxshrivastva/.local/bin/jarvis-voice-toggle"
+  },
+  "jarvis-gui": {
+    "id": "jarvis-gui",
+    "name": "Jarvis GUI",
+    "icon": "utilities-terminal",
+    "exec": "/usr/bin/python3 /home/raunakxshrivastva/.local/bin/jarvis-gui.py"
+  },
+  "raven-notch": {
+    "id": "raven-notch",
+    "name": "Raven Notch",
+    "icon": "/home/raunakxshrivastva/.gemini/antigravity/scratch/raven-linux/raven-native/ui/assets/app_logo.png",
+    "exec": "/home/raunakxshrivastva/.gemini/antigravity/scratch/raven-linux/raven-native/target/debug/Raven-Notch"
+  },
+  "hyprsaver-gui": {
+    "id": "hyprsaver-gui",
+    "name": "HyprSaver GUI",
+    "icon": "preferences-desktop-screensaver",
+    "exec": "/home/raunakxshrivastva/.local/bin/hyprsaver-gui"
+  },
+  "mac-dock-settings": {
+    "id": "mac-dock-settings",
+    "name": "macOS Dock Preferences",
+    "icon": "preferences-desktop-dock",
+    "exec": "/home/raunakxshrivastva/.local/bin/mac-dock-settings"
+  },
+  "appimagekit_dbf544c2b354cbfec0506fdd548dd526-typewhisper": {
+    "id": "appimagekit_dbf544c2b354cbfec0506fdd548dd526-TypeWhisper",
+    "name": "TypeWhisper (0.15.2)",
+    "icon": "appimagekit_dbf544c2b354cbfec0506fdd548dd526_typewhisper",
+    "exec": "/home/raunakxshrivastva/Applications/TypeWhisper-0.15.2-x86_64_240e2a5664e476b107ec07d6ed2fe2d2.AppImage"
+  },
+  "grok-bot": {
+    "id": "grok-bot",
+    "name": "Grok Bot",
+    "icon": "/home/raunakxshrivastva/.local/share/icons/grok-bot.png",
+    "exec": "\"/home/raunakxshrivastva/.local/share/ryoku-apps/grok-bot_0.63.0_amd64/opt/Grok Bot/grok-bot\""
+  },
+  "spacedrive": {
+    "id": "Spacedrive",
+    "name": "Spacedrive",
+    "icon": "/home/raunakxshrivastva/.local/share/icons/Spacedrive.png",
+    "exec": "/home/raunakxshrivastva/.local/share/ryoku-apps/Spacedrive-linux-x86_64/usr/bin/Spacedrive"
+  },
+  "viber": {
+    "id": "viber",
+    "name": "Viber",
+    "icon": "/home/raunakxshrivastva/.local/share/icons/viber.png",
+    "exec": "/home/raunakxshrivastva/.local/share/ryoku-apps/viber.AppImage"
+  },
+  "appimagekit_57635eec9f1d137bd6c26fe57f988fbc-viber": {
+    "id": "appimagekit_57635eec9f1d137bd6c26fe57f988fbc-Viber",
+    "name": "Viber (27.3.0.2)",
+    "icon": "appimagekit_57635eec9f1d137bd6c26fe57f988fbc_viber",
+    "exec": "/home/raunakxshrivastva/Applications/viber_120731c7fb67bcdad8b05703a4211bae.AppImage"
+  },
+  "kos-settings": {
+    "id": "kos-settings",
+    "name": "Quickshell Settings",
+    "icon": "preferences-desktop",
+    "exec": "/home/raunakxshrivastva/.local/bin/kos-settings"
+  },
+  "org.kos.platform": {
+    "id": "org.kos.Platform",
+    "name": "KOS",
+    "icon": "preferences-system",
+    "exec": "/home/raunakxshrivastva/.local/libexec/kos-platform daemon"
+  },
+  "ai.storyteller.artcraft-launcher": {
+    "id": "ai.storyteller.artcraft-launcher",
+    "name": "ArtCraft Launcher",
+    "icon": "ai.storyteller.artcraft-launcher",
+    "exec": "\"/home/raunakxshrivastva/Applications/artcraft-launcher-0.3.2-linux-x86_64_b71ef092d2cbf38a14a9eca1b1f0ea3e.AppImage\""
+  },
+  "userapp-thunderbird-rwgsx3": {
+    "id": "userapp-Thunderbird-RWGSX3",
+    "name": "Thunderbird",
+    "icon": "userapp-Thunderbird-RWGSX3",
+    "exec": "/usr/lib/thunderbird/thunderbird"
+  },
+  "userapp-thunderbird-shvtx3": {
+    "id": "userapp-Thunderbird-SHVTX3",
+    "name": "Thunderbird",
+    "icon": "userapp-Thunderbird-SHVTX3",
+    "exec": "/usr/lib/thunderbird/thunderbird"
+  },
+  "netmojo.omdrop-links": {
+    "id": "netmojo.omdrop-links",
+    "name": "Omdrop link opener",
+    "icon": "netmojo.omdrop-links",
+    "exec": "\"/home/raunakxshrivastva/omdrop-plugin/bin/omdrop\" open-link"
+  },
+  "com.filee.app": {
+    "id": "com.filee.app",
+    "name": "Filee",
+    "icon": "/home/raunakxshrivastva/.local/share/filee/application/filee.png",
+    "exec": "\"/home/raunakxshrivastva/.local/share/filee/application/Filee\" --convert"
+  },
+  "io.github.toksik.deskwidgets.gallery": {
+    "id": "io.github.toksik.DeskWidgets.Gallery",
+    "name": "Widgets",
+    "icon": "/home/raunakxshrivastva/.local/share/deskwidgets/data/icons/io.github.toksik.DeskWidgets.svg",
+    "exec": "\"/home/raunakxshrivastva/.local/bin/deskwidgets\" gallery"
+  },
+  "appimagekit_e6646d66ae882cb92ce13c36490eb16f-voicestudio": {
+    "id": "appimagekit_e6646d66ae882cb92ce13c36490eb16f-VoiceStudio",
+    "name": "VoiceStudio (0.5.7-beta.2)",
+    "icon": "appimagekit_e6646d66ae882cb92ce13c36490eb16f_voicestudio-electron",
+    "exec": "/home/raunakxshrivastva/Applications/VoiceStudio-Electron-0.5.7-beta.2-linux-x64_14138abf7cd1cabb8637bb5df533088f.AppImage"
+  },
+  "com.voicestudio.desktop": {
+    "id": "com.voicestudio.desktop",
+    "name": "VoiceStudio",
+    "icon": "com.voicestudio.desktop",
+    "exec": "\"/tmp/.mount_VoiceSNpMHML/voicestudio-electron\""
+  },
+  "appimagekit_f38c31f7729d93cb03fd6c4fe3b176ee-filmcraft": {
+    "id": "appimagekit_f38c31f7729d93cb03fd6c4fe3b176ee-FilmCraft",
+    "name": "FilmCraft (0.12.0)",
+    "icon": "appimagekit_f38c31f7729d93cb03fd6c4fe3b176ee_ai.storyteller.filmcraft",
+    "exec": "/home/raunakxshrivastva/Applications/filmcraft-0.12.0-linux-x86_64_58d26ce5bd8ea975f2e3df1263178ae8.AppImage"
+  },
+  "appimagekit_98fa34796c496f974e78ba8b6f72d816-filmcraft": {
+    "id": "appimagekit_98fa34796c496f974e78ba8b6f72d816-FilmCraft",
+    "name": "FilmCraft (0.13.0)",
+    "icon": "appimagekit_98fa34796c496f974e78ba8b6f72d816_ai.storyteller.filmcraft",
+    "exec": "/home/raunakxshrivastva/Applications/filmcraft-0.13.0-linux-x86_64_6c2e749e66c5d62b9c55598434bdd6ef.AppImage"
+  },
+  "zcode": {
+    "id": "zcode",
+    "name": "ZCode",
+    "icon": "zcode",
+    "exec": "\"/home/raunakxshrivastva/Applications/ZCode-3.16.3-linux-x64_8f85ec3459a81c4805ec95ca624a9537.AppImage\""
+  },
+  "appimagekit_cd752fc8c0bcb0ebd0d76d2f06b97591-zcode": {
+    "id": "appimagekit_cd752fc8c0bcb0ebd0d76d2f06b97591-ZCode",
+    "name": "ZCode (3.16.3.8992)",
+    "icon": "appimagekit_cd752fc8c0bcb0ebd0d76d2f06b97591_zcode",
+    "exec": "/home/raunakxshrivastva/Applications/ZCode-3.16.3-linux-x64_8f85ec3459a81c4805ec95ca624a9537.AppImage --no-sandbox"
+  },
+  "appimagekit_c9e006e2c8226069b9db0da4d8700c6a-vibe_typer": {
+    "id": "appimagekit_c9e006e2c8226069b9db0da4d8700c6a-Vibe_Typer",
+    "name": "Vibe Typer (1.6.4)",
+    "icon": "appimagekit_c9e006e2c8226069b9db0da4d8700c6a_vibe-typer",
+    "exec": "/home/raunakxshrivastva/Applications/VibeTyper_f0769ca9045c57474b7c7f919b8a791b.AppImage"
+  },
+  "ai.storyteller.deckcraft": {
+    "id": "ai.storyteller.deckcraft",
+    "name": "DeckCraft",
+    "icon": "ai.storyteller.deckcraft",
+    "exec": "\"/home/raunakxshrivastva/Applications/deckcraft-0.15.0-linux-x86_64.AppImage\""
+  },
+  "appimagekit_1ad2b1da4f5f40826d5ef8cccb8f29c7-deckcraft": {
+    "id": "appimagekit_1ad2b1da4f5f40826d5ef8cccb8f29c7-DeckCraft",
+    "name": "DeckCraft (0.15.0)",
+    "icon": "appimagekit_1ad2b1da4f5f40826d5ef8cccb8f29c7_ai.storyteller.deckcraft",
+    "exec": "/home/raunakxshrivastva/Applications/deckcraft-0.15.0-linux-x86_64.AppImage"
+  },
+  "ai.storyteller.gridcraft": {
+    "id": "ai.storyteller.gridcraft",
+    "name": "GridCraft",
+    "icon": "ai.storyteller.gridcraft",
+    "exec": "\"/home/raunakxshrivastva/Applications/gridcraft-0.16.0-linux-x86_64.AppImage\""
+  },
+  "appimagekit_b3bb2479cad1fac679996540a34a687f-gridcraft": {
+    "id": "appimagekit_b3bb2479cad1fac679996540a34a687f-GridCraft",
+    "name": "GridCraft (0.16.0)",
+    "icon": "appimagekit_b3bb2479cad1fac679996540a34a687f_ai.storyteller.gridcraft",
+    "exec": "/home/raunakxshrivastva/Applications/gridcraft-0.16.0-linux-x86_64.AppImage"
+  },
+  "ai.storyteller.wordcraft": {
+    "id": "ai.storyteller.wordcraft",
+    "name": "WordCraft",
+    "icon": "ai.storyteller.wordcraft",
+    "exec": "\"/home/raunakxshrivastva/Applications/wordcraft-0.15.1-linux-x86_64.AppImage\""
+  },
+  "appimagekit_724c1a42faf0424003bc24761dc51a07-wordcraft": {
+    "id": "appimagekit_724c1a42faf0424003bc24761dc51a07-WordCraft",
+    "name": "WordCraft (0.15.1)",
+    "icon": "appimagekit_724c1a42faf0424003bc24761dc51a07_ai.storyteller.wordcraft",
+    "exec": "/home/raunakxshrivastva/Applications/wordcraft-0.15.1-linux-x86_64.AppImage"
+  },
+  "ai.storyteller.filmcraft": {
+    "id": "ai.storyteller.filmcraft",
+    "name": "FilmCraft",
+    "icon": "ai.storyteller.filmcraft",
+    "exec": "\"/home/raunakxshrivastva/New Volume/filmcraft-0.17.0-linux-x86_64.AppImage\""
+  },
+  "ai.storyteller.lightcraft": {
+    "id": "ai.storyteller.lightcraft",
+    "name": "LightCraft",
+    "icon": "ai.storyteller.lightcraft",
+    "exec": "\"/home/raunakxshrivastva/Applications/lightcraft-0.18.0-linux-x86_64.AppImage\""
+  },
+  "ai.storyteller.pdfcraft": {
+    "id": "ai.storyteller.pdfcraft",
+    "name": "PdfCraft",
+    "icon": "ai.storyteller.pdfcraft",
+    "exec": "\"/home/raunakxshrivastva/Applications/pdfcraft-0.18.1-linux-x86_64.AppImage\""
+  },
+  "appimagekit_3e91e0895279ad4dda095afc7bbd5dc8-lightcraft": {
+    "id": "appimagekit_3e91e0895279ad4dda095afc7bbd5dc8-LightCraft",
+    "name": "LightCraft (0.18.0)",
+    "icon": "appimagekit_3e91e0895279ad4dda095afc7bbd5dc8_ai.storyteller.lightcraft",
+    "exec": "/home/raunakxshrivastva/Applications/lightcraft-0.18.0-linux-x86_64.AppImage"
+  },
+  "appimagekit_a126a922fb154d35c21a22ea815f9b13-pdfcraft": {
+    "id": "appimagekit_a126a922fb154d35c21a22ea815f9b13-PdfCraft",
+    "name": "PdfCraft (0.18.1)",
+    "icon": "appimagekit_a126a922fb154d35c21a22ea815f9b13_ai.storyteller.pdfcraft",
+    "exec": "/home/raunakxshrivastva/Applications/pdfcraft-0.18.1-linux-x86_64.AppImage"
+  },
+  "appimagekit_c25339bdeaa7afdbbf75c4542268a102-artcraft_launcher": {
+    "id": "appimagekit_c25339bdeaa7afdbbf75c4542268a102-ArtCraft_Launcher",
+    "name": "ArtCraft Launcher (0.14.0)",
+    "icon": "appimagekit_c25339bdeaa7afdbbf75c4542268a102_ai.storyteller.artcraft-launcher",
+    "exec": "/home/raunakxshrivastva/Applications/artcraft-launcher-0.3.2-linux-x86_64_b71ef092d2cbf38a14a9eca1b1f0ea3e.AppImage"
+  },
+  "ai.storyteller.craft-anything": {
+    "id": "ai.storyteller.craft-anything",
+    "name": "Craft Anything",
+    "icon": "ai.storyteller.craft-anything",
+    "exec": "\"/home/raunakxshrivastva/Applications/craft-anything-0.3.0-linux-x86_64_62f7260ae395e9608d07d9f4b323738e.AppImage\""
+  },
+  "appimagekit_a7e05ade9f7a631efa148dcaf2f985ea-craft_anything": {
+    "id": "appimagekit_a7e05ade9f7a631efa148dcaf2f985ea-Craft_Anything",
+    "name": "Craft Anything (0.3.0)",
+    "icon": "appimagekit_a7e05ade9f7a631efa148dcaf2f985ea_ai.storyteller.craft-anything",
+    "exec": "/home/raunakxshrivastva/Applications/craft-anything-0.3.0-linux-x86_64_62f7260ae395e9608d07d9f4b323738e.AppImage"
+  },
+  "ai.storyteller.designcraft": {
+    "id": "ai.storyteller.designcraft",
+    "name": "DesignCraft",
+    "icon": "ai.storyteller.designcraft",
+    "exec": "\"/home/raunakxshrivastva/Applications/designcraft-0.17.0-linux-x86_64.AppImage\""
+  },
+  "appimagekit_a302b0ea54e3ec4728dd97562c21100d-designcraft": {
+    "id": "appimagekit_a302b0ea54e3ec4728dd97562c21100d-DesignCraft",
+    "name": "DesignCraft (0.17.0)",
+    "icon": "appimagekit_a302b0ea54e3ec4728dd97562c21100d_ai.storyteller.designcraft",
+    "exec": "/home/raunakxshrivastva/Applications/designcraft-0.17.0-linux-x86_64.AppImage"
+  },
+  "ai.storyteller.figcraft": {
+    "id": "ai.storyteller.figcraft",
+    "name": "FigCraft",
+    "icon": "ai.storyteller.figcraft",
+    "exec": "\"/home/raunakxshrivastva/Applications/figcraft-0.15.0-linux-x86_64_f72c747b23574f8c73370881290382ea.AppImage\""
+  },
+  "appimagekit_ad3aadcbfa1d5a064f6050cb55e04578-figcraft": {
+    "id": "appimagekit_ad3aadcbfa1d5a064f6050cb55e04578-FigCraft",
+    "name": "FigCraft (0.15.0)",
+    "icon": "appimagekit_ad3aadcbfa1d5a064f6050cb55e04578_ai.storyteller.figcraft",
+    "exec": "/home/raunakxshrivastva/Applications/figcraft-0.15.0-linux-x86_64_f72c747b23574f8c73370881290382ea.AppImage"
+  },
+  "ai.storyteller.photocraft": {
+    "id": "ai.storyteller.photocraft",
+    "name": "PhotoCraft",
+    "icon": "ai.storyteller.photocraft",
+    "exec": "\"/home/raunakxshrivastva/Applications/photocraft-0.20.1-linux-x86_64.AppImage\""
+  },
+  "appimagekit_bcb187d59433862871e3310968b43d91-lumi": {
+    "id": "appimagekit_bcb187d59433862871e3310968b43d91-Lumi",
+    "name": "Lumi (1.0.1)",
+    "icon": "appimagekit_bcb187d59433862871e3310968b43d91_Lumi",
+    "exec": "/home/raunakxshrivastva/Applications/Lumi_55e91fe67680ad2fdc84ad0c7095fe06.AppImage"
+  },
+  "com.vibetyper.app": {
+    "id": "com.vibetyper.app",
+    "name": "Vibe Typer",
+    "icon": "vibe-typer",
+    "exec": "\"/home/raunakxshrivastva/Applications/VibeTyper_f0769ca9045c57474b7c7f919b8a791b.AppImage\""
+  },
+  "audiorelay": {
+    "id": "audiorelay",
+    "name": "AudioRelay",
+    "icon": "/home/raunakxshrivastva/.local/opt/audiorelay/lib/AudioRelay.png",
+    "exec": "/home/raunakxshrivastva/.local/opt/audiorelay/bin/AudioRelay"
+  },
+  "appimagekit_8699fa596293f098779c984b4c15970c-omnirush": {
+    "id": "appimagekit_8699fa596293f098779c984b4c15970c-omnirush",
+    "name": "omnirush (3.8.7)",
+    "icon": "appimagekit_8699fa596293f098779c984b4c15970c_omnirush",
+    "exec": "/home/raunakxshrivastva/Applications/omnirush-linux-x86_64-3.8.0_c63157f5df67a4b8192cf613908ff58a.AppImage"
+  },
+  "appimagekit_a7208cccac0392dfc4c989291c2bd6cc-mechvibes": {
+    "id": "appimagekit_a7208cccac0392dfc4c989291c2bd6cc-Mechvibes",
+    "name": "Mechvibes (3.5.7)",
+    "icon": "appimagekit_a7208cccac0392dfc4c989291c2bd6cc_mechvibes",
+    "exec": "/home/raunakxshrivastva/Applications/mechvibes-3.5.7-x86_64_e6391a3fae3fa1c3ff0893b876d902e9.AppImage"
+  },
+  "beeper": {
+    "id": "Beeper",
+    "name": "Beeper",
+    "icon": "/home/raunakxshrivastva/.local/share/icons/beeper.png",
+    "exec": "/home/raunakxshrivastva/Applications/Beeper.AppImage"
+  }
+}

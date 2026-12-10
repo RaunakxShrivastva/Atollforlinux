@@ -164,6 +164,7 @@ QtObject {
     function tabContentHeight(tab) {
         switch (tab) {
             case "HOME":      return 200; // media player (90pt art + transport) beside the calendar
+            case "CONTROLS":  return 238; // Control Center panel
             case "STATS":     return 198; // two rows of cards (3-over-2) need the room
             case "USAGE":     return 200; // one row of provider cards (gauges + windows)
             case "TIMER":     return 200;
@@ -171,7 +172,8 @@ QtObject {
             case "CALENDAR":  return 278;
             case "NOTES":     return 200; // clipboard cards / note cards
             case "DOWNLOADS": return 180;
-            case "SHELF":     return 130;
+            case "SHELF":     return 220;
+            case "SECTIONS":  return 260;
             // A guake-style terminal wants all the room it can get; Atoll sizes
             // it up to 40% of the screen height (terminalMaxHeightFraction).
             case "TERMINAL":  return 240;
