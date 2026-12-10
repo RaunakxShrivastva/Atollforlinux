@@ -22,6 +22,10 @@ QtObject {
 
     // ---- Volume / mute of the default sink ----
     property real volume: 0.0       // 0..1
+    readonly property real masterVolume: volume
+    property bool isMicMuted: false
+    function setMasterVolume(v) { root.setVolume(v); }
+    function toggleMicMute() { root.isMicMuted = !root.isMicMuted; }
     property bool muted: false
     readonly property int volumePercent: Math.round(volume * 100)
 
@@ -156,6 +160,19 @@ QtObject {
         refreshVolume();
     }
 
+    property var _knownSinks: []
+    signal headphoneConnected(string name)
+
+    function isHeadphone(name, desc) {
+        var str = ((name || "") + " " + (desc || "")).toLowerCase();
+        return str.indexOf("headphone") !== -1
+            || str.indexOf("headset") !== -1
+            || str.indexOf("earbuds") !== -1
+            || str.indexOf("airpods") !== -1
+            || str.indexOf("buds") !== -1
+            || str.indexOf("bluez") !== -1;
+    }
+
     function parseSinks(text) {
         var out = [];
         var t = text.trim();
@@ -181,6 +198,15 @@ QtObject {
             }
         }
         if (out.length > 0) {
+            // Check for newly connected headphone sinks
+            if (root._knownSinks.length > 0) {
+                for (var k = 0; k < out.length; k++) {
+                    if (root._knownSinks.indexOf(out[k].name) === -1 && root.isHeadphone(out[k].name, out[k].desc)) {
+                        root.headphoneConnected(out[k].desc || out[k].name);
+                    }
+                }
+            }
+            root._knownSinks = out.map(function(s) { return s.name; });
             root.sinks = out;
             if (root.defaultSink === "") defaultSinkProc.running = true;
         }

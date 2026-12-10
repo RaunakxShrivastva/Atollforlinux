@@ -181,9 +181,36 @@ QtObject {
 
     onArtKeyChanged: cacheArt()
     
-    readonly property real position: activePlayer ? activePlayer.position : 0
+    property real livePosition: activePlayer ? activePlayer.position : 0
+    readonly property real position: livePosition
     readonly property real length: activePlayer ? activePlayer.length : 1
     readonly property real progress: length > 0 ? Math.min(1.0, Math.max(0.0, position / length)) : 0.0
+
+    property Timer positionTicker: Timer {
+        id: positionTicker
+        interval: 300
+        running: root.isPlaying
+        repeat: true
+        onTriggered: {
+            if (root.activePlayer) {
+                root.livePosition = root.activePlayer.position;
+            }
+        }
+    }
+
+    property Connections mprisConn: Connections {
+        target: root.activePlayer
+        function onPositionChanged() {
+            if (root.activePlayer) root.livePosition = root.activePlayer.position;
+        }
+        function onPlaybackStateChanged() {
+            if (root.activePlayer) root.livePosition = root.activePlayer.position;
+        }
+    }
+
+    onActivePlayerChanged: {
+        livePosition = activePlayer ? activePlayer.position : 0;
+    }
 
     property Process focusProc: Process {}
 
@@ -236,7 +263,11 @@ QtObject {
     function seek(fraction) {
         if (!activePlayer) return;
         var len = activePlayer.length;
-        if (len > 0) activePlayer.position = Math.max(0, Math.min(len, fraction * len));
+        if (len > 0) {
+            var target = Math.max(0, Math.min(len, fraction * len));
+            activePlayer.position = target;
+            root.livePosition = target;
+        }
     }
 
     function seekBy(seconds) {
@@ -246,6 +277,7 @@ QtObject {
         if (next < 0) next = 0;
         if (len > 0 && next > len) next = len;
         activePlayer.position = next;
+        root.livePosition = next;
     }
 
     // musicSkipBehavior "track" (default) skips the track, "seek" scrubs by the

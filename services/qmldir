@@ -17,3 +17,11 @@ DownloadsService DownloadsService.qml
 CalendarService CalendarService.qml
 singleton AudioBars AudioBars.qml
 singleton QuickShareService QuickShareService.qml
+singleton DockService DockService.qml
+singleton WeatherService WeatherService.qml
+
+singleton TrashService TrashService.qml
+singleton SportsService SportsService.qml
+
+singleton GitHubService GitHubService.qml
+singleton AiChatService AiChatService.qml

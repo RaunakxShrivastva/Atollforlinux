@@ -19,13 +19,19 @@ QtObject {
     readonly property string path: configDir + "/settings.json"
 
     signal changed(string key)
+    signal openRequested(string tab)
     readonly property bool ready: file.loaded
+
+    function open(tab) {
+        root.openRequested(tab || "dock");
+    }
 
     property var values: root.defaults()
 
     function defaults() {
         return {
             // ---- General ----
+            hideNotchInFullscreen: true,
             enableMinimalisticUI: false,
             showMinimalisticBatteryIndicator: false,
             showBatteryPercentInside: true,
@@ -56,6 +62,37 @@ QtObject {
             musicGestureBehavior: "track",
             reverseSwipeGestures: false,
             reverseScrollGestures: false,
+            // ---- Notch System Design (Atoll vs Vorssaint) ----
+            atollPinnedWidgets: "",
+            sideWidgetsSide: "left",
+            notchDesign: "vorssaint",
+            vorssaintSilhouette: "capsule",
+            vorssaintQuickButtons: "timer,explore",
+            vorssaintSize: "spacious",
+            vorssaintCustomWidth: 540,
+            vorssaintCustomHeight: 480,
+            vorssaintLiquidGlass: true,
+            vorssaintOutlineEnabled: true,
+            vorssaintOpenOnHover: true,
+            vorssaintHoverDelay: 0.18,
+            vorssaintCloseDelay: 0.35,
+            vorssaintHoverExpands: true,
+            vorssaintReturnHome: false,
+            vorssaintHomeModule: "controls",
+            vorssaintOpensActivity: true,
+            vorssaintActiveModule: "music",
+            vorssaintModuleOrder: "controls,mixer,music,agents,calendar,timer,system,captures,clipboard,files,downloads,camera,notifications,scratchpad,tools,watch",
+            vorssaintHiddenModules: "",
+            vorssaintMascotEnabled: true,
+            vorssaintMascotStyle: "minimal",
+            vorssaintMascotShape: "squircle",
+            vorssaintMascotPalette: "pearl",
+            vorssaintMascotHidesWhenIdle: false,
+            vorssaintLiveEqualizer: true,
+            vorssaintLyricsEnabled: true,
+            vorssaintLowBatteryTint: true,
+            vorssaintLowBatteryThreshold: 20,
+
             notchHeightMode: "matchRealNotchSize",
             notchHeight: 32,
             nonNotchHeightMode: "matchMenuBar",
@@ -63,6 +100,12 @@ QtObject {
             openNotchWidth: 640,
             closedNotchWidth: 150,
             customizePhysicalNotchWidth: false,
+
+            // ---- Control Center (Shima-style) ----
+            enableControlCenter: true,
+            controlCenterAccent: "#e5b567",
+            controlCenterShowSliders: true,
+            controlCenterShowMedia: true,
 
             // ---- Appearance ----
             accentColor: "#0a84ff",
@@ -98,6 +141,7 @@ QtObject {
             showStandardMediaControls: true,
             autoHideInactiveNotchMediaPlayer: true,
             enableSneakPeek: false,
+            enableHeadphoneDetection: true,
             // Closed-notch content (Media > "Closed notch"): per-item toggles
             // for the collapsed pill, and notifications shown on the pill
             // instead of auto-expanding the notch.
@@ -120,6 +164,7 @@ QtObject {
             hideCompletedReminders: true,
             hideAllDayEvents: false,
             calendarPath: "~/.local/share/atoll/calendar.ics",
+            calendarRightPane: "clock", // "clock" (large Rail clock) or "tasks" (event list)
 
             // ---- Lock Screen ----
             enableLockScreenMediaWidget: true,
@@ -213,6 +258,82 @@ QtObject {
             // ---- Integrations ----
             enableExtensions: false,
 
+            // ---- Native Dock (ii, Hyprland, Python) ----
+            dockEnabled: true,
+            dockStyle: "ii",
+            dockIslands: true,
+            dockPosition: "bottom",
+            dockSize: 48,
+            dockHoverScale: 1.35,
+            dockMagnify: true,
+            dockCascadeScale: true,
+            dockHideMode: "none",
+            dockAutohide: false,
+            dockAlwaysHide: false,
+            dockDodgeWindows: false,
+            dockAutohideDelay: 1000,
+            dockSmartAutohide: true,
+            dockFloating: true,
+            dockEdgeGap: 8,
+            dockCornerRadius: 18,
+            dockShowRunningIndicators: true,
+            dockShowOnlyRunning: false,
+            dockEnableMedia: true,
+            dockEnableWeather: true,
+            dockEnablePreviews: true,
+            dockEnableClock: true,
+            dockEnableBattery: true,
+            dockEnableTasks: true,
+            dockEnablePhone: false,
+            dockEnableSports: true,
+            dockEnableUtilities: true,
+            dockShowTrash: true,
+            dockShowLauncher: true,
+            dockShapeMask: "Squircle",
+            dockEnableShapeMask: true,
+            dockDimInactiveIcons: false,
+            dockMonochromeIcons: false,
+            dockIslandSpacing: 8,
+            dockIconSpacing: 6,
+            dockShowDividers: true,
+            dockShowPinButton: true,
+            dockShowOverviewButton: true,
+            dockShowNotificationBadges: true,
+            dockShowAddButton: true,
+            dockEnablePomodoro: true,
+            dockEnableAiUsage: true,
+            dockEnableDisk: true,
+            dockEnableTimer: false,
+            dockEnableStopwatch: false,
+            dockEnableShelf: true,
+            dockEnableScreenshots: false,
+            dockEnableFiles: false,
+            dockEnableTools: false,
+            dockEnableWater: false,
+            dockEnableLiveDraw: false,
+            dockEnableConverter: false,
+            dockEnableColorPicker: false,
+            dockEnableClipboard: false,
+            dockEnableNotes: true,
+            dockEnableGithub: true,
+            stickyNotes: [],
+            dockUtilityWidgets: [],
+            dockMagnificationCurve: "macOS",
+            dockPlatterStyle: "mac",
+            dockGlassOpacity: 0.65,
+            dockShowSpecularBorder: true,
+            dockShowDropShadow: true,
+            dockIconTheme: "macos",
+            dockColorTheme: "clear",
+            dockPinnedApps: [
+                "zen",
+                "chromium",
+                "kitty",
+                "org.kde.dolphin",
+                "antigravity"
+            ],
+            dockOrder: [],
+
             // ---- State ----
             lastTab: "HOME"
         };
@@ -285,6 +406,7 @@ QtObject {
     readonly property string musicGestureBehavior: root.str("musicGestureBehavior", "track")
     readonly property string calendarPath: root.str("calendarPath", "~/.local/share/atoll/calendar.ics")
     readonly property int calendarUpcomingCount: root.num("calendarUpcomingCount", 5)
+    readonly property string calendarRightPane: root.str("calendarRightPane", "clock")
     readonly property bool timerFeature: values.enableTimerFeature === true
     readonly property bool clipboardEnabled: values.enableClipboardManager === true
     // Clipboard placement (Utilities > Clipboard > "Display mode"), matching
@@ -320,6 +442,114 @@ QtObject {
     readonly property bool colorPickerEnabled: values.enableColorPickerFeature === true
     readonly property bool colorPickerIcon: colorPickerEnabled && values.showColorPickerIcon !== false
     readonly property bool colorFormats: values.showColorFormats !== false
+    // ---- Vorssaint Notch Engine Properties ----
+    readonly property string notchDesign: root.str("notchDesign", "vorssaint")
+    readonly property string vorssaintSilhouette: root.str("vorssaintSilhouette", "capsule")
+    readonly property string vorssaintSize: root.str("vorssaintSize", "spacious")
+    readonly property real vorssaintCustomWidth: root.num("vorssaintCustomWidth", 540)
+    readonly property real vorssaintCustomHeight: root.num("vorssaintCustomHeight", 480)
+    property bool vorssaintExpanded: false
+    function toggleVorssaintExpanded() { vorssaintExpanded = !vorssaintExpanded; }
+    function setVorssaintExpanded(exp) { vorssaintExpanded = exp; }
+    property bool vorssaintPinned: false
+    function toggleVorssaintPinned() { vorssaintPinned = !vorssaintPinned; }
+    function setVorssaintPinned(p) { vorssaintPinned = p; }
+
+    property bool vorssaintShowingSections: false
+    function toggleVorssaintSections() { vorssaintShowingSections = !vorssaintShowingSections; }
+    function setVorssaintShowingSections(sec) { vorssaintShowingSections = sec; }
+
+    readonly property bool vorssaintLiquidGlass: values.vorssaintLiquidGlass !== false
+    readonly property bool vorssaintOutlineEnabled: values.vorssaintOutlineEnabled !== false
+    readonly property bool vorssaintOpenOnHover: values.vorssaintOpenOnHover !== false
+    readonly property real vorssaintHoverDelay: root.num("vorssaintHoverDelay", 0.18)
+    readonly property real vorssaintCloseDelay: root.num("vorssaintCloseDelay", 0.35)
+    readonly property bool vorssaintHoverExpands: values.vorssaintHoverExpands !== false
+    readonly property bool vorssaintReturnHome: values.vorssaintReturnHome === true
+    readonly property string vorssaintHomeModule: root.str("vorssaintHomeModule", "controls")
+    readonly property bool vorssaintOpensActivity: values.vorssaintOpensActivity !== false
+    property string vorssaintActiveModule: root.str("vorssaintActiveModule", "music")
+    function setVorssaintActiveModule(mod) {
+        vorssaintActiveModule = mod;
+        set("vorssaintActiveModule", mod);
+    }
+    readonly property string vorssaintModuleOrder: root.str("vorssaintModuleOrder", "controls,mixer,music,agents,calendar,timer,system,captures,clipboard,files,downloads,camera,notifications,scratchpad,tools,watch")
+    readonly property string vorssaintHiddenModules: root.str("vorssaintHiddenModules", "")
+    readonly property bool vorssaintMascotEnabled: values.vorssaintMascotEnabled !== false
+    readonly property string vorssaintMascotStyle: root.str("vorssaintMascotStyle", "minimal")
+    readonly property string vorssaintMascotShape: root.str("vorssaintMascotShape", "squircle")
+    readonly property string vorssaintMascotPalette: root.str("vorssaintMascotPalette", "pearl")
+    readonly property bool vorssaintMascotHidesWhenIdle: values.vorssaintMascotHidesWhenIdle === true
+    readonly property bool vorssaintLiveEqualizer: values.vorssaintLiveEqualizer !== false
+    readonly property bool vorssaintLyricsEnabled: values.vorssaintLyricsEnabled !== false
+    readonly property bool vorssaintLowBatteryTint: values.vorssaintLowBatteryTint !== false
+    readonly property real vorssaintLowBatteryThreshold: root.num("vorssaintLowBatteryThreshold", 20)
+    readonly property var vorssaintQuickButtons: {
+        var raw = root.str("vorssaintQuickButtons", "timer,explore");
+        return raw.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; });
+    }
+    function toggleQuickButton(modId) {
+        if (!modId || modId === "explore") return;
+        var list = vorssaintQuickButtons.slice();
+        var idx = list.indexOf(modId);
+        if (idx !== -1) {
+            list.splice(idx, 1);
+        } else {
+            var expIdx = list.indexOf("explore");
+            if (expIdx !== -1) {
+                list.splice(expIdx, 0, modId);
+            } else {
+                list.push(modId);
+            }
+        }
+        if (list.length > 4) list = list.slice(0, 4);
+        set("vorssaintQuickButtons", list.join(","));
+    }
+    function isQuickButtonPinned(modId) {
+        return vorssaintQuickButtons.indexOf(modId) !== -1;
+    }
+
+    readonly property var atollPinnedWidgets: {
+        var raw = root.str("atollPinnedWidgets", "");
+        return raw.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; });
+    }
+    function toggleAtollPinnedWidget(widgetId) {
+        if (!widgetId) return;
+        var list = atollPinnedWidgets.slice();
+        var idx = list.indexOf(widgetId);
+        if (idx !== -1) {
+            list.splice(idx, 1);
+        } else {
+            list.push(widgetId);
+        }
+        set("atollPinnedWidgets", list.join(","));
+    }
+    function isAtollWidgetPinned(widgetId) {
+        return atollPinnedWidgets.indexOf(widgetId) !== -1;
+    }
+
+    readonly property string sideWidgetsSide: root.str("sideWidgetsSide", "left")
+    function toggleSideWidgetsSide() {
+        set("sideWidgetsSide", sideWidgetsSide === "left" ? "right" : "left");
+    }
+    function setSideWidgetsSide(side) {
+        if (side === "left" || side === "right") set("sideWidgetsSide", side);
+    }
+    function movePinnedWidget(fromIndex, toIndex) {
+        var list = atollPinnedWidgets.slice();
+        if (fromIndex < 0 || fromIndex >= list.length || toIndex < 0 || toIndex >= list.length) return;
+        var item = list.splice(fromIndex, 1)[0];
+        list.splice(toIndex, 0, item);
+        set("atollPinnedWidgets", list.join(","));
+    }
+
+    readonly property string atollSectionsOrder: root.str("atollSectionsOrder", "")
+    function saveSectionsOrder(orderList) {
+        if (Array.isArray(orderList)) {
+            set("atollSectionsOrder", orderList.join(","));
+        }
+    }
+
     readonly property bool settingsIcon: values.settingsIconInNotch === true
     readonly property bool showMirror: values.showMirror === true
     readonly property bool lyrics: values.enableLyrics === true
@@ -332,6 +562,8 @@ QtObject {
     readonly property string accent: root.coerceColor(values.accentColor)
     readonly property var slots: values.musicControlSlots || []
 
+    readonly property bool hideNotchInFullscreen: values.hideNotchInFullscreen !== false
+
     // ---- Live geometry (General + Appearance > "Notch size") ----
     readonly property string displayStyle: root.str("externalDisplayStyle", "notch")
     readonly property bool hideNonNotchUntilHover: values.hideNonNotchUntilHover === true
@@ -342,6 +574,10 @@ QtObject {
     readonly property bool openLastTab: values.openLastTabByDefault === true
     readonly property bool cornerRadiusScaling: values.cornerRadiusScaling !== false
     readonly property bool modernClose: values.useModernCloseAnimation !== false
+
+    // ---- Control Center ----
+    readonly property bool controlCenterEnabled: values.enableControlCenter !== false
+    readonly property color controlCenterAccentColor: root.coerceColor(values.controlCenterAccent || "#e5b567")
 
     // ---- Reduce motion (Appearance > Reduce motion) ----
     // "system" follows the desktop preference (KDE AnimationDurationFactor /
@@ -399,6 +635,7 @@ QtObject {
     readonly property string musicSource: root.str("musicSource", "auto")
     readonly property real parallax: root.num("parallaxEffectIntensity", 6.0)
     readonly property bool sneakPeek: values.enableSneakPeek === true
+    readonly property bool headphoneDetection: values.enableHeadphoneDetection !== false
     readonly property string sneakPeekStyle: root.str("sneakPeekStyles", "standard")
     readonly property bool sneakPeekOnTrackChange: values.showSneakPeekOnTrackChange !== false
 
@@ -425,7 +662,13 @@ QtObject {
         .filter(function (c) { return c !== ""; })
 
     // ---- LLM usage (Usage tab; Stats > LLM Usage Monitor) ----
+    readonly property bool chatEnabled: values.enableAiChat !== false
     readonly property bool llmUsageEnabled: values.enableLLMUsageFeature === true
+
+    // ---- MacShell Liquid Glass Top Bar, Control Center & Dock Shader ----
+    readonly property bool macBarEnabled: values.enableMacBar !== false
+    readonly property bool macBarNotifications: values.enableMacBarNotifications !== false
+    readonly property bool dockLiquidGlass: values.dockLiquidGlass !== false
     // ProviderID order (UsageProvider.swift). `key` is the Defaults key suffix.
     readonly property var llmProviders: [
         { id: "claude",      name: "Claude",      key: "enableClaudeProvider" },
@@ -443,6 +686,76 @@ QtObject {
     readonly property var llmEnabledProviders: root.llmProviders
         .filter(function (p) { return root.llmProviderEnabled(p.id); })
         .map(function (p) { return p.id; })
+
+    // ---- Native Dock ----
+    readonly property bool dockEnabled: values.dockEnabled !== false
+    readonly property string dockStyle: values.dockStyle || "ii"
+    readonly property bool dockIslands: values.dockIslands === true
+    readonly property string dockPosition: values.dockPosition || "bottom"
+    readonly property int dockSize: values.dockSize || 48
+    readonly property real dockHoverScale: values.dockHoverScale !== undefined ? values.dockHoverScale : 1.35
+    readonly property bool dockMagnify: values.dockMagnify !== false
+    readonly property bool dockCascadeScale: values.dockCascadeScale !== false
+    readonly property string dockHideMode: values.dockHideMode || (values.dockAlwaysHide ? "always" : (values.dockDodgeWindows ? "dodge" : (values.dockAutohide ? "autohide" : "none")))
+    readonly property bool dockAutohide: dockHideMode === "autohide" || values.dockAutohide === true
+    readonly property bool dockAlwaysHide: dockHideMode === "always" || values.dockAlwaysHide === true
+    readonly property bool dockDodgeWindows: dockHideMode === "dodge" || values.dockDodgeWindows === true
+    readonly property int dockAutohideDelay: values.dockAutohideDelay !== undefined ? values.dockAutohideDelay : 1000
+    readonly property bool dockSmartAutohide: values.dockSmartAutohide !== false
+    readonly property bool dockFloating: values.dockFloating !== false
+    readonly property int dockEdgeGap: values.dockEdgeGap !== undefined ? values.dockEdgeGap : 8
+    readonly property int dockCornerRadius: values.dockCornerRadius !== undefined ? values.dockCornerRadius : 18
+    readonly property bool dockShowRunningIndicators: values.dockShowRunningIndicators !== false
+    readonly property bool dockShowOnlyRunning: values.dockShowOnlyRunning === true
+    readonly property bool dockEnableMedia: values.dockEnableMedia !== false
+    readonly property bool dockEnableWeather: values.dockEnableWeather === true
+    readonly property bool dockEnablePreviews: values.dockEnablePreviews !== false
+    readonly property bool dockEnableClock: values.dockEnableClock !== false
+    readonly property bool dockEnableBattery: values.dockEnableBattery !== false
+    readonly property bool dockEnableTasks: values.dockEnableTasks !== false
+    readonly property bool dockEnablePhone: values.dockEnablePhone === true
+    readonly property bool dockEnableSports: values.dockEnableSports !== false
+    readonly property bool dockEnableUtilities: values.dockEnableUtilities !== false
+    readonly property bool dockShowTrash: values.dockShowTrash !== false
+    readonly property bool dockShowLauncher: values.dockShowLauncher !== false
+    readonly property string dockShapeMask: values.dockShapeMask || "Squircle"
+    readonly property bool dockEnableShapeMask: values.dockEnableShapeMask !== false
+    readonly property bool dockDimInactiveIcons: values.dockDimInactiveIcons === true
+    readonly property bool dockMonochromeIcons: values.dockMonochromeIcons === true
+    readonly property int dockIslandSpacing: values.dockIslandSpacing !== undefined ? values.dockIslandSpacing : 8
+    readonly property int dockIconSpacing: values.dockIconSpacing !== undefined ? values.dockIconSpacing : 6
+    readonly property bool dockShowDividers: values.dockShowDividers !== false
+    readonly property bool dockShowPinButton: values.dockShowPinButton !== false
+    readonly property bool dockShowOverviewButton: values.dockShowOverviewButton !== false
+    readonly property bool dockShowNotificationBadges: values.dockShowNotificationBadges !== false
+    readonly property bool dockShowAddButton: values.dockShowAddButton !== false
+    readonly property bool dockEnablePomodoro: values.dockEnablePomodoro === true
+    readonly property bool dockEnableAiUsage: values.dockEnableAiUsage === true
+    readonly property bool dockEnableDisk: values.dockEnableDisk === true
+    readonly property bool dockEnableTimer: values.dockEnableTimer === true
+    readonly property bool dockEnableStopwatch: values.dockEnableStopwatch === true
+    readonly property bool dockEnableShelf: values.dockEnableShelf !== false
+    readonly property bool dockEnableScreenshots: values.dockEnableScreenshots === true
+    readonly property bool dockEnableFiles: values.dockEnableFiles === true
+    readonly property bool dockEnableTools: values.dockEnableTools === true
+    readonly property bool dockEnableWater: values.dockEnableWater === true
+    readonly property bool dockEnableLiveDraw: values.dockEnableLiveDraw === true
+    readonly property bool dockEnableConverter: values.dockEnableConverter === true
+    readonly property bool dockEnableColorPicker: values.dockEnableColorPicker === true
+    readonly property bool dockEnableClipboard: values.dockEnableClipboard === true
+    readonly property bool dockEnableNotes: values.dockEnableNotes !== false
+    readonly property bool dockEnableGithub: values.dockEnableGithub !== false
+    readonly property var stickyNotes: values.stickyNotes || []
+    readonly property var dockUtilityWidgets: values.dockUtilityWidgets || []
+    readonly property string dockMagnificationCurve: values.dockMagnificationCurve || "macOS"
+    readonly property string dockPlatterStyle: values.dockPlatterStyle || "mac"
+    readonly property real dockGlassOpacity: values.dockGlassOpacity !== undefined ? values.dockGlassOpacity : 0.65
+    readonly property bool dockShowSpecularBorder: values.dockShowSpecularBorder !== false
+    readonly property bool dockShowDropShadow: values.dockShowDropShadow !== false
+    readonly property string dockIconTheme: values.dockIconTheme || "macos"
+    readonly property string dockColorTheme: values.dockColorTheme || "clear"
+    readonly property var dockPinnedApps: values.dockPinnedApps || ["zen", "chromium", "kitty", "org.kde.dolphin", "antigravity"]
+    readonly property var dockOrder: values.dockOrder || []
 
     property FileView file: FileView {
         path: root.path
