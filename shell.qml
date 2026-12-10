@@ -1,12 +1,21 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
+import inir.modules.mediaControls as InirMedia
+import stage as Stage
 import "theme"
 import "components"
 import "services"
+import "modules/dock/ii" as IiDock
+import "modules/vorssaint/notch" as VorssaintNotch
+import "modules/macshell" as MacShell
+import Ryoku.Ui.Singletons
 
 ShellRoot {
     id: shellRoot
+
+    property var activeAtollNotch: null
 
     AtollFonts { id: atollFonts }
 
@@ -75,44 +84,143 @@ ShellRoot {
             required property var modelData
 
             screen: modelData
-            anchors { top: true }
-
-            implicitWidth: 900
-            implicitHeight: 360
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+            exclusionMode: ExclusionMode.Ignore
             color: "transparent"
+
+            property int _rev: 0
+
+            Connections {
+                target: (typeof ToplevelManager !== "undefined") ? ToplevelManager : null
+                function onActiveToplevelChanged() { panelWindow._rev++; }
+            }
+
+            Connections {
+                target: (typeof ToplevelManager !== "undefined" && ToplevelManager.toplevels) ? ToplevelManager.toplevels : null
+                function onValuesChanged() { panelWindow._rev++; }
+            }
+
+            Timer {
+                interval: 2000
+                running: true
+                repeat: true
+                onTriggered: panelWindow._rev++
+            }
+
+            readonly property var activeOutputWorkspaces: {
+                const dummy = panelWindow._rev;
+                const screenName = String(panelWindow.screen?.name ?? "");
+                return (typeof Wm !== "undefined" && Wm && Wm.workspaces)
+                    ? (Wm.workspaces ?? []).filter(workspace =>
+                        workspace.active === true
+                            && (String(workspace.output ?? "") === screenName
+                                || (String(workspace.output ?? "") === ""
+                                    && screenName === String(Wm.focusedOutput ?? ""))))
+                    : [];
+            }
+
+            readonly property bool hasFullscreen: {
+                const dummy = panelWindow._rev;
+                const sName = String(panelWindow.screen?.name ?? "");
+
+                // 1. ToplevelManager active window fullscreen
+                if (typeof ToplevelManager !== "undefined") {
+                    const active = ToplevelManager.activeToplevel;
+                    if (active && (active.fullscreen || active.state?.fullscreen)) {
+                        if (!active.screens || active.screens.length === 0 || active.screens.some(s => s && String(s.name) === sName))
+                            return true;
+                    }
+                    const tls = ToplevelManager.toplevels?.values ?? [];
+                    for (let i = 0; i < tls.length; i++) {
+                        const tl = tls[i];
+                        if (tl && (tl.fullscreen || tl.state?.fullscreen) && tl.activated) {
+                            if (!tl.screens || tl.screens.length === 0 || tl.screens.some(s => s && String(s.name) === sName))
+                                return true;
+                        }
+                    }
+                }
+
+                // 2. Wm.outputHasFullscreen
+                if (typeof Wm !== "undefined" && Wm && Wm.outputHasFullscreen) {
+                    if (Wm.outputHasFullscreen(sName))
+                        return true;
+                }
+
+                // 3. activeOutputWorkspaces
+                if (panelWindow.activeOutputWorkspaces.some(workspace => workspace.fullscreen === true))
+                    return true;
+
+                return false;
+            }
+
+            readonly property bool shouldHideForFullscreen: Settings.hideNotchInFullscreen && hasFullscreen && !(panelWindow.activeNotchItem && panelWindow.activeNotchItem.expanded)
+
+            visible: !shouldHideForFullscreen
+
+            readonly property var activeNotchItem: Settings.notchDesign === "vorssaint" ? vorssaintNotch : atollNotch
 
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "atoll-notch"
-            WlrLayershell.exclusiveZone: 0
-            // The island has no text input of its own, so it never takes the
-            // keyboard - except while something with a text field is open in it
-            // (the clipboard popover's search, the notes editor), when it asks
-            // for focus on demand so those fields can be typed into.
-            WlrLayershell.keyboardFocus: notch.wantsKeyboard
+            WlrLayershell.exclusiveZone: -1
+            WlrLayershell.keyboardFocus: (panelWindow.activeNotchItem && panelWindow.activeNotchItem.wantsKeyboard)
                 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-            // The window is deliberately larger than the pill (it must fit the
-            // expanded card without a compositor resize during the spring).
-            // Limit the wayland INPUT region to the island's live silhouette so
-            // the transparent margin stops swallowing clicks around the closed
-            // pill. `mask` only affects input, never rendering.
-            //
-            // "Extend hover area" (General) widens that region into a band across
-            // the top so the island can be opened without hitting the pill.
             Item {
                 id: inputRegion
-                x: Settings.extendHoverArea ? (panelWindow.width - width) / 2 : notch.x
+                x: (panelWindow.width - width) / 2
                 y: 0
-                width: Settings.extendHoverArea ? Math.max(notch.width + 240, 700) : notch.width
-                height: Settings.extendHoverArea ? Math.max(notch.y + notch.height, 56) : (notch.y + notch.height)
+                width: panelWindow.shouldHideForFullscreen ? 0 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.width : 200) + 240, 700) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.width + 160 : panelWindow.activeNotchItem.width) : 200))
+                height: panelWindow.shouldHideForFullscreen ? 0 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height : 34), 56) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height + 20 : panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height) : 34))
+            }
+
+            Item {
+                id: fullRegionItem
+                anchors.fill: parent
+            }
+
+            // Click outside dismisser: closes notch on click outside (except on notch or side widget bubbles)
+            MouseArea {
+                id: outsideDismissArea
+                anchors.fill: parent
+                visible: panelWindow.activeNotchItem && panelWindow.activeNotchItem.expanded && !Settings.vorssaintPinned
+                z: 0
+
+                onPressed: {
+                    if (Settings.notchDesign === "vorssaint") {
+                        Settings.setVorssaintExpanded(false);
+                        Settings.setVorssaintShowingSections(false);
+                    }
+                }
             }
 
             mask: Region {
                 item: inputRegion
             }
 
+            // Authentic Vorssaint Dynamic Island Engine (macOS 1:1 port)
+            VorssaintNotch.VorssaintNotchContainer {
+                id: vorssaintNotch
+                visible: Settings.notchDesign === "vorssaint"
+                z: 10
+                anchors.top: parent.top
+                anchors.topMargin: vorssaintNotch.silhouette === "capsule" ? 11 : 0
+                anchors.horizontalCenter: parent.horizontalCenter
+                onSettingsRequested: settingsWindow.open("vorssaintNotch")
+                onColorPickerPanelRequested: colorPickerWindow.toggle()
+                onClipboardPanelRequested: clipboardPanelWindow.toggle()
+                Component.onCompleted: shellRoot.activeAtollNotch = this
+            }
+
+            // Atoll Classic Notch Engine
             NotchContainer {
-                id: notch
+                id: atollNotch
+                visible: Settings.notchDesign !== "vorssaint"
+                z: 10
                 presentation: Settings.displayStyle === "floating" ? "island"
                             : (Settings.displayStyle === "menuBar" ? "menuBar" : "notch")
                 anchors.top: parent.top
@@ -121,7 +229,131 @@ ShellRoot {
                 onSettingsRequested: settingsWindow.open()
                 onColorPickerPanelRequested: colorPickerWindow.toggle()
                 onClipboardPanelRequested: clipboardPanelWindow.toggle()
+                Component.onCompleted: shellRoot.activeAtollNotch = this
             }
         }
+    }
+
+    // Shared Liquid Glass backdrop hub (MacShell refraction engine for Dock + Top Bar + Control Center)
+    MacShell.MacGlassHub {
+        id: macGlassHub
+    }
+
+    // Ported MacShell Top Menu Bar, Control Center & Spotlight
+    Loader {
+        active: Settings.macBarEnabled
+        sourceComponent: Component {
+            MacShell.MacBar {
+                hub: macGlassHub
+                notificationsEnabled: Settings.macBarNotifications
+                Component.onCompleted: macGlassHub.bar = this
+            }
+        }
+    }
+
+    // Authentic 1:1 "ii" Dock from Ryoku with MacShell Liquid Glass + all original widgets
+    Loader {
+        active: Settings.dockEnabled && Settings.dockStyle === "ii"
+        sourceComponent: Component {
+            IiDock.Dock {
+                glassHub: macGlassHub
+            }
+        }
+    }
+
+    // Atoll Native Dock (macOS Liquid Glass / Python Style)
+    Variants {
+        model: (Settings.dockEnabled && Settings.dockStyle !== "ii") ? shellRoot.targetScreens() : []
+
+        AtollDock {
+            required property var modelData
+            targetScreen: modelData
+        }
+    }
+
+    // Live Draw (Screen Annotation overlay, pen tray and drawing canvas)
+    Variants {
+        model: Quickshell.screens
+
+        IiDock.LiveDrawWindow {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    IpcHandler {
+        target: "media"
+        function toggle() { IiDock.GlobalStates.mediaControlsOpen = !IiDock.GlobalStates.mediaControlsOpen; }
+        function open() { IiDock.GlobalStates.mediaControlsOpen = true; }
+        function close() { IiDock.GlobalStates.mediaControlsOpen = false; }
+    }
+
+    IpcHandler {
+        target: "notch"
+        function toggle() {
+            if (Settings.notchDesign === "vorssaint") {
+                Settings.toggleVorssaintExpanded();
+            } else if (shellRoot.activeAtollNotch) {
+                shellRoot.activeAtollNotch.mode = shellRoot.activeAtollNotch.expanded ? "COMPACT" : "EXPANDED";
+            }
+        }
+        function open() {
+            if (Settings.notchDesign === "vorssaint") {
+                Settings.setVorssaintExpanded(true);
+            } else if (shellRoot.activeAtollNotch) {
+                shellRoot.activeAtollNotch.mode = "EXPANDED";
+            }
+        }
+        function close() {
+            if (Settings.notchDesign === "vorssaint") {
+                Settings.setVorssaintExpanded(false);
+            } else if (shellRoot.activeAtollNotch) {
+                shellRoot.activeAtollNotch.mode = "COMPACT";
+            }
+        }
+        function tab(name: string) {
+            if (shellRoot.activeAtollNotch) {
+                shellRoot.activeAtollNotch.mode = "EXPANDED";
+                shellRoot.activeAtollNotch.activeTab = name;
+            }
+        }
+        function gallery() {
+            if (shellRoot.activeAtollNotch) {
+                shellRoot.activeAtollNotch.mode = "EXPANDED";
+                if (shellRoot.activeAtollNotch.activeTab === "SECTIONS") {
+                    shellRoot.activeAtollNotch.activeTab = shellRoot.activeAtollNotch.previousTab || "HOME";
+                } else {
+                    shellRoot.activeAtollNotch.previousTab = shellRoot.activeAtollNotch.activeTab;
+                    shellRoot.activeAtollNotch.activeTab = "SECTIONS";
+                }
+            }
+        }
+        function pin(p: bool) {
+            if (Settings.notchDesign === "vorssaint") {
+                Settings.setVorssaintPinned(p);
+                if (p) Settings.setVorssaintExpanded(true);
+            }
+        }
+        function setModule(name: string) {
+            if (Settings.notchDesign === "vorssaint") {
+                Settings.setVorssaintActiveModule(name);
+                Settings.setVorssaintShowingSections(false);
+                Settings.setVorssaintExpanded(true);
+            }
+        }
+        function sections() {
+            if (Settings.notchDesign === "vorssaint") {
+                Settings.setVorssaintExpanded(true);
+                Settings.toggleVorssaintSections();
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "draw"
+        function toggle() { IiDock.LiveDraw.toggle(); }
+        function open() { IiDock.LiveDraw.open(); }
+        function close() { IiDock.LiveDraw.close(); }
+        function clear() { IiDock.LiveDraw.clearAll(); }
     }
 }
