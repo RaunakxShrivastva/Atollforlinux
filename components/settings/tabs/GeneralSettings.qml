@@ -13,6 +13,27 @@ ColumnLayout {
         title: "General"
 
         FormRow {
+            label: "Notch System Design"
+            description: "Switch between authentic Vorssaint Dynamic Island (macOS port with 16 modules, companion mascot & live equalizer) and Atoll Classic Notch."
+            FormPicker {
+                options: [
+                    { value: "vorssaint", label: "Vorssaint Dynamic Island" },
+                    { value: "atoll",     label: "Atoll Classic Notch" }
+                ]
+                value: Settings.notchDesign || "vorssaint"
+                onSelected: (val) => Settings.set("notchDesign", val)
+            }
+        }
+
+        FormRow {
+            label: "Hide notch in fullscreen"
+            description: "Automatically hide the top notch/island when an app or video is in fullscreen."
+            FormToggle {
+                checked: Settings.values.hideNotchInFullscreen !== false
+                onToggled: (v) => Settings.set("hideNotchInFullscreen", v)
+            }
+        }
+        FormRow {
             label: "Minimalistic UI"
             description: "Use a compact closed state with just the album art."
             FormToggle {
@@ -25,15 +46,6 @@ ColumnLayout {
             FormToggle {
                 checked: Settings.values.settingsIconInNotch
                 onToggled: (v) => Settings.set("settingsIconInNotch", v)
-            }
-        }
-        FormRow {
-            label: "Menu bar icon"
-            description: "A status-bar item alongside the notch."
-            settingKey: "menubarIcon"
-            FormToggle {
-                checked: Settings.values.menubarIcon
-                onToggled: (v) => Settings.set("menubarIcon", v)
             }
         }
         FormRow {
@@ -76,15 +88,6 @@ ColumnLayout {
             FormToggle {
                 checked: Settings.values.showOnAllDisplays
                 onToggled: (v) => Settings.set("showOnAllDisplays", v)
-            }
-        }
-        FormRow {
-                    settingKey: "automaticallySwitchDisplay"
-            label: "Automatically switch display"
-            description: "Follow the display holding the focused window."
-            FormToggle {
-                checked: Settings.values.automaticallySwitchDisplay
-                onToggled: (v) => Settings.set("automaticallySwitchDisplay", v)
             }
         }
         FormRow {
@@ -160,15 +163,6 @@ ColumnLayout {
                 ]
                 value: Settings.values.reduceMotion
                 onSelected: (v) => Settings.set("reduceMotion", v)
-            }
-        }
-        FormRow {
-            settingKey: "enableHaptics"
-            label: "Haptics"
-            description: "Requires a trackpad with haptic feedback."
-            FormToggle {
-                checked: Settings.values.enableHaptics
-                onToggled: (v) => Settings.set("enableHaptics", v)
             }
         }
         FormRow {

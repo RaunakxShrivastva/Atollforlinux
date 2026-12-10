@@ -24,9 +24,21 @@ FloatingWindow {
     // on the focused screen and the compositor decides placement.
     screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
 
-    function open() { win.visible = true; }
+    function open() {
+        if (win.visible) win.visible = false;
+        win.visible = true;
+        if (win.requestActivate) win.requestActivate();
+    }
     function close() { win.visible = false; }
     function toggle() { win.visible = !win.visible; }
+
+    Connections {
+        target: Settings
+        function onOpenRequested(tab) {
+            if (tab && tab !== "") win.currentTab = tab;
+            win.open();
+        }
+    }
 
     // SettingsTab registry (icons + tints mirror SettingsView.swift).
     readonly property var tabGroups: [
@@ -35,14 +47,16 @@ FloatingWindow {
             { id: "appearance", title: "Appearance", icon: "paintpalette",     tint: "#bf5af2", src: "settings/tabs/AppearanceSettings.qml" }
         ] },
         { title: "Media & Display", tabs: [
+            { id: "vorssaintNotch", title: "Vorssaint Island", icon: "sparkles",        tint: "#af52de", src: "settings/tabs/VorssaintNotchSettings.qml" },
             { id: "media",        title: "Media",         icon: "play.laptopcomputer",  tint: "#30d158", src: "settings/tabs/MediaSettings.qml" },
             { id: "liveActivities", title: "Live Activities", icon: "waveform.path.ecg", tint: "#ff2d55", src: "settings/tabs/LiveActivitiesSettings.qml" },
-            { id: "lockScreen",   title: "Lock Screen",   icon: "lock.laptopcomputer",  tint: "#ff9f0a", src: "settings/tabs/LockScreenSettings.qml" },
             { id: "devices",      title: "Devices",       icon: "headphones",           tint: "#1b1c1f", src: "settings/tabs/DevicesSettings.qml" }
         ] },
         { title: "System", tabs: [
-            { id: "hudAndOSD", title: "Controls", icon: "dial.medium.fill",  tint: "#5e5ce6", src: "settings/tabs/ControlsSettings.qml" },
-            { id: "battery",   title: "Battery",  icon: "battery.100.bolt",  tint: "#34c759", src: "settings/tabs/BatterySettings.qml" }
+            { id: "dock",          title: "Dock",           icon: "dock.rectangle",   tint: "#007aff", src: "settings/tabs/DockSettings.qml" },
+            { id: "controlCenter", title: "Control Center", icon: "switch.2",         tint: "#e5b567", src: "settings/tabs/ControlCenterSettings.qml" },
+            { id: "hudAndOSD",     title: "Controls",       icon: "dial.medium.fill", tint: "#5e5ce6", src: "settings/tabs/ControlsSettings.qml" },
+            { id: "battery",       title: "Battery",        icon: "battery.100.bolt", tint: "#34c759", src: "settings/tabs/BatterySettings.qml" }
         ] },
         { title: "Productivity", tabs: [
             { id: "timer",    title: "Timer",    icon: "timer",      tint: "#ff453a", src: "settings/tabs/TimerSettings.qml" },
@@ -51,7 +65,6 @@ FloatingWindow {
         ] },
         { title: "Utilities", tabs: [
             { id: "clipboard",      title: "Clipboard",      icon: "clipboard",               tint: "#66d4cf", src: "settings/tabs/ClipboardSettings.qml" },
-            { id: "screenAssistant", title: "Screen Assistant", icon: "brain.head.profile",   tint: "#ff2d55", src: "settings/tabs/ScreenAssistantSettings.qml" },
             { id: "colorPicker",    title: "Color Picker",   icon: "eyedropper",              tint: "#0a84ff", src: "settings/tabs/ColorPickerSettings.qml" },
             { id: "shelf",          title: "Shelf",          icon: "books.vertical",          tint: "#a2845e", src: "settings/tabs/ShelfSettings.qml" },
             { id: "downloads",      title: "Downloads",      icon: "square.and.arrow.down",   tint: "#8e8e93", beta: true, src: "settings/tabs/DownloadsSettings.qml" },
@@ -60,9 +73,6 @@ FloatingWindow {
         { title: "Developer", tabs: [
             { id: "stats",    title: "Stats",    icon: "chart.xyaxis.line", tint: "#40c8e0", src: "settings/tabs/StatsSettings.qml" },
             { id: "terminal", title: "Terminal", icon: "apple.terminal",     tint: "#33cc66", src: "settings/tabs/TerminalSettings.qml" }
-        ] },
-        { title: "Integrations", tabs: [
-            { id: "extensions", title: "Extensions", icon: "puzzlepiece.extension", tint: "#8e5af4", beta: true, src: "settings/tabs/ExtensionsSettings.qml" }
         ] },
         { title: "Info", tabs: [
             { id: "about", title: "About", icon: "info.circle", tint: "#8e8e93", src: "settings/tabs/AboutSettings.qml" }
@@ -281,5 +291,6 @@ FloatingWindow {
         function show(): void { win.open(); }
         function tab(id: string): void { if (id !== "") win.currentTab = id; }
         function search(text: string): void { win.searchText = text; }
+        function scroll(y: real): void { detailFlick.contentY = y; }
     }
 }

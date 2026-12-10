@@ -19,6 +19,8 @@ RowLayout {
     // Feature flags (Atoll hides these tabs/actions when the matching Defaults
     // toggle is off: TabSelectionView gates timer/clipboard on
     // enableTimerFeature/enableClipboardManager).
+    property bool showChat: true
+    property bool showControls: true
     property bool showTimer: true
     property bool showShelf: true
     property bool showClipboardTab: true
@@ -33,12 +35,14 @@ RowLayout {
     property bool showTerminal: false
     property bool showUsage: false
     property bool extrasOpen: false
+    property bool galleryOpen: false
     property bool reduceMotion: false
     property bool caffeinateActive: false
     property color accentColor: "#0a84ff"
 
     signal caffeinateToggled()
     signal extrasToggled()
+    signal galleryToggled()
 
     // Tab strip. Atoll's order (TabSelectionView.swift): home, shelf, timer,
     // stats, usage, notes (+ the clipboard when it is not merged into notes),
@@ -46,6 +50,8 @@ RowLayout {
     // driven by the matching Settings toggles, so the strip changes live.
     property var tabs: [
         { id: "HOME",      icon: "house.fill" },
+        { id: "CHAT",      icon: "quote.bubble" },
+        { id: "CONTROLS",  icon: "switch.2" },
         { id: "SHELF",     icon: "tray.fill" },
         { id: "TIMER",     icon: "timer" },
         { id: "STATS",     icon: "chart.xyaxis.line" },
@@ -59,8 +65,6 @@ RowLayout {
     // Trailing action capsules (DynamicIslandHeader right side, dev order:
     // list.clipboard, eyedropper, gearshape).
     property var actions: [
-        { id: "clipboard",   icon: "list.clipboard" },
-        { id: "colorpicker", icon: "eyedropper" },
         { id: "settings",    icon: "gearshape" }
     ]
 
@@ -72,6 +76,7 @@ RowLayout {
         "eyedropper": 14.3,
         "timer": 14.4,
         "gearshape": 14.2,
+        "square.grid.2x2": 15.0,
         "ellipsis": 15.0,
         "cup.and.saucer": 15.0,
         "cup.and.saucer.fill": 15.0
@@ -85,6 +90,8 @@ RowLayout {
     }
 
     readonly property var visibleTabs: tabs.filter(function (t) {
+        if (t.id === "CHAT" && !showChat) return false;
+        if (t.id === "CONTROLS" && !showControls) return false;
         if (t.id === "SHELF" && !showShelf) return false;
         if (t.id === "TIMER" && !showTimer) return false;
         if (t.id === "STATS" && !showStats) return false;
@@ -102,6 +109,8 @@ RowLayout {
         if (a.id === "clipboard" && !showClipboardAction) return false;
         return true;
     })
+
+
 
     // A dedicated clipboard tab exists only in "notchTab" mode; otherwise the
     // clipboard shares the Notes tab.
@@ -131,8 +140,33 @@ RowLayout {
     // modes and the content mask keeps shaving its top curve, so the selected
     // state is carried by the glyph instead: bright white and slightly
     // magnified, idle tabs stay dim.
+    Text {
+        visible: root.activeTab !== "CONTROLS"
+        text: {
+            switch(root.activeTab) {
+                case "HOME": return "Home";
+                case "CHAT": return "Chat";
+                case "TIMER": return "Timer";
+                case "SHELF": return "Shelf";
+                case "STATS": return "Stats";
+                case "USAGE": return "Usage";
+                case "NOTES": return "Notes";
+                case "CLIPBOARD": return "Clipboard";
+                case "DOWNLOADS": return "Downloads";
+                case "TERMINAL": return "Terminal";
+                default: return "";
+            }
+        }
+        color: Colors.white
+        font.family: Typography.family
+        font.pixelSize: 13
+        font.weight: Typography.bold
+        Layout.alignment: Qt.AlignVCenter
+    }
+
     Item {
         id: tabStripHost
+        visible: false
         Layout.alignment: Qt.AlignVCenter
         implicitWidth: tabStrip.width
         implicitHeight: Atoll.tabHeight
@@ -233,32 +267,34 @@ RowLayout {
             }
         }
 
-        // Caffeinate (General > "Enable caffeinate" + showCaffeinateIcon): a
-        // tinted cup while a sleep inhibitor is held.
+        // 4-box App / Tab Panel Gallery Button
         Rectangle {
-            visible: root.showCaffeinate
+            id: galleryBtn
             Layout.preferredWidth: Atoll.headerButton
             Layout.preferredHeight: Atoll.headerButton
             radius: width / 2
-            color: root.caffeinateActive ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.22)
-                 : (cafMouse.containsMouse ? Colors.fillHover : Colors.black)
+            color: root.galleryOpen ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.28)
+                 : (galleryMouse.containsMouse ? Colors.fillHover : Colors.black)
+            border.color: root.galleryOpen ? root.accentColor : "transparent"
+            border.width: root.galleryOpen ? 1 : 0
             Behavior on color { ColorAnimation { duration: Motion.instant } }
 
             SvgIcon {
                 anchors.centerIn: parent
-                iconName: root.caffeinateActive ? "cup.and.saucer.fill" : "cup.and.saucer"
-                color: root.caffeinateActive ? root.accentColor : Colors.white
-                implicitWidth: root.glyphSize("cup.and.saucer")
-                implicitHeight: root.glyphSize("cup.and.saucer")
-                scale: cafMouse.pressed ? 0.9 : 1.0
+                iconName: "square.grid.2x2"
+                color: root.galleryOpen ? root.accentColor : Colors.white
+                fill: false
+                implicitWidth: root.glyphSize("square.grid.2x2")
+                implicitHeight: root.glyphSize("square.grid.2x2")
+                scale: galleryMouse.pressed ? 0.9 : 1.0
                 Behavior on scale { NumberAnimation { duration: Motion.instant; easing.type: Easing.OutCubic } }
             }
             MouseArea {
-                id: cafMouse
+                id: galleryMouse
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.caffeinateToggled()
+                onClicked: root.galleryToggled()
             }
         }
 

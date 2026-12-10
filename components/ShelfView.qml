@@ -1,26 +1,66 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
 import Quickshell.Io
 import "../theme"
 import "../services"
 
-// Shelf tab, ported from Atoll's ShelfView + FileShareView: a square Quick
-// Share tile on the left (drop or pick files to share them with the selected
-// provider) and the dashed drop panel on the right (files land in a chip row).
-// Providers are discovered from this machine's binaries by QuickShareService.
+// Shelf tab: Left = Quick Share tile; Right = macOS-style file shelf cards with
+// live image/type thumbnails, smooth horizontal scrolling, and persistent storage.
 Item {
     id: root
 
     anchors.fill: parent
     anchors.margins: Metrics.padCard
 
+    readonly property string shelfPath: (Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share")) + "/atoll/shelf.json"
+    property var shelfItems: []
+
+    // Helper functions for file types
+    function fileExt(path) {
+        if (!path) return "";
+        var name = path.split("/").pop();
+        var dot = name.lastIndexOf(".");
+        return dot > 0 ? name.substring(dot + 1).toLowerCase() : "";
+    }
+
+    function isImage(path) {
+        var ext = root.fileExt(path);
+        return ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico"].indexOf(ext) !== -1;
+    }
+
+    function isVideo(path) {
+        var ext = root.fileExt(path);
+        return ["mp4", "mkv", "webm", "mov", "avi", "flv", "m4v"].indexOf(ext) !== -1;
+    }
+
+    function isAudio(path) {
+        var ext = root.fileExt(path);
+        return ["mp3", "flac", "wav", "ogg", "m4a", "aac", "opus"].indexOf(ext) !== -1;
+    }
+
+    function isDocument(path) {
+        var ext = root.fileExt(path);
+        return ["pdf", "doc", "docx", "txt", "md", "rtf", "odt", "csv"].indexOf(ext) !== -1;
+    }
+
+    function isArchive(path) {
+        var ext = root.fileExt(path);
+        return ["zip", "tar", "gz", "bz2", "xz", "7z", "rar", "tgz"].indexOf(ext) !== -1;
+    }
+
+    function isCode(path) {
+        var ext = root.fileExt(path);
+        return ["py", "js", "ts", "qml", "c", "cpp", "h", "hpp", "sh", "json", "html", "css", "rs", "go", "lua"].indexOf(ext) !== -1;
+    }
+
     // ---------------------------------------------------------------- left
-    // FileShareView: the provider tile. Dark fill, dashed border, provider
-    // icon + name, switch button (top-right) opening the Quick Share picker.
+    // FileShareView: Quick Share tile
     Item {
         id: tile
         height: parent.height
-        width: height                          // square, like the reference
+        width: Math.min(100, height)
         readonly property bool targeted: shareDrop.containsDrag
 
         Rectangle {
@@ -35,23 +75,21 @@ Item {
             anchors.fill: parent
             radius: Metrics.r12
             lineWidth: 2.5
-            strokeColor: tile.targeted ? Qt.rgba(0.04, 0.52, 1.0, 0.9)
-                                       : Qt.rgba(1, 1, 1, 0.1)
+            strokeColor: tile.targeted ? Qt.rgba(0.04, 0.52, 1.0, 0.9) : Qt.rgba(1, 1, 1, 0.1)
         }
 
-        // Centre: icon in a soft circle + the provider's name.
         ColumnLayout {
             anchors.centerIn: parent
             spacing: 5
 
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
-                implicitWidth: 48; implicitHeight: 48; radius: 24
-                color: Qt.rgba(1, 1, 1, tile.targeted ? 0.11 : 0.09)
+                implicitWidth: 42; implicitHeight: 42; radius: 21
+                color: Qt.rgba(1, 1, 1, tile.targeted ? 0.14 : 0.09)
                 SvgIcon {
                     anchors.centerIn: parent
                     iconName: "square.and.arrow.up"
-                    size: 26
+                    size: 22
                     color: tile.targeted ? Colors.accent : Colors.textSecondary
                     scale: tile.targeted ? 1.06 : 1.0
                     Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
@@ -60,35 +98,34 @@ Item {
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: tile.width - 16
+                Layout.maximumWidth: tile.width - 12
                 text: QuickShareService.selected !== "" ? QuickShareService.selected : "Share"
                 color: Qt.rgba(1, 1, 1, 0.8)
                 elide: Text.ElideRight
                 font.family: Typography.family
-                font.pixelSize: Typography.s12
+                font.pixelSize: Typography.s11
                 font.weight: Typography.medium
                 renderType: Text.QtRendering
             }
         }
 
-        // Switch button, top-right: opens the Quick Share service picker.
+        // Switch button
         Item {
             id: switchBtn
             anchors.top: parent.top
             anchors.right: parent.right
-            anchors.margins: 6
-            width: 30; height: 30
+            anchors.margins: 4
+            width: 24; height: 24
 
             Rectangle {
                 anchors.fill: parent
-                radius: 8
-                color: switchMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                radius: 6
+                color: switchMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : "transparent"
             }
             SvgIcon {
                 anchors.centerIn: parent
                 iconName: "switch.2"
-                size: 14
+                size: 12
                 color: switchMouse.containsMouse ? Colors.accent : Colors.textSecondary
             }
             MouseArea {
@@ -103,11 +140,9 @@ Item {
             }
         }
 
-        // Click the tile body: pick files the same way the reference opens
-        // its AirDrop picker, then share them with the selected provider.
         MouseArea {
             anchors.fill: parent
-            anchors.rightMargin: 36
+            anchors.rightMargin: 26
             cursorShape: Qt.PointingHandCursor
             onClicked: if (QuickShareService.selected !== "") picker.running = true
         }
@@ -115,8 +150,6 @@ Item {
         DropArea {
             id: shareDrop
             anchors.fill: parent
-            // No keys filter: accept every drag type the compositor delivers
-            // (file managers, terminals, browsers).
             onDropped: drop => {
                 var paths = root.pathsFromDrop(drop);
                 if (paths.length > 0) QuickShareService.share(paths);
@@ -125,8 +158,7 @@ Item {
     }
 
     // --------------------------------------------------------------- right
-    // The drop panel: empty state is the tray glyph + "Drop files here";
-    // dropped files become clickable chips with a per-item remove.
+    // The drop panel: small macOS-style cards, live thumbnails, smooth scrolling
     Item {
         id: panel
         anchors.left: tile.right
@@ -138,143 +170,296 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: 16
-            color: Qt.rgba(0, 0, 0, 0.20)
-        }
-        DashFrame {
-            anchors.fill: parent
-            radius: 16
-            lineWidth: 2.5
-            strokeColor: panel.targeted ? Qt.rgba(0.04, 0.52, 1.0, 0.9)
-                                        : Qt.rgba(1, 1, 1, 0.1)
+            radius: 14
+            color: Qt.rgba(0, 0, 0, 0.22)
+            border.width: 1
+            border.color: panel.targeted ? Qt.rgba(0.04, 0.52, 1.0, 0.8) : Qt.rgba(1, 1, 1, 0.08)
+            Behavior on border.color { ColorAnimation { duration: 150 } }
         }
 
-        // Empty state (ShelfView.content's isEmpty branch).
+        DashFrame {
+            anchors.fill: parent
+            radius: 14
+            lineWidth: 2.0
+            visible: shelfItems.length === 0 || panel.targeted
+            strokeColor: panel.targeted ? Qt.rgba(0.04, 0.52, 1.0, 0.9) : Qt.rgba(1, 1, 1, 0.12)
+        }
+
+        // Empty state
         ColumnLayout {
             anchors.centerIn: parent
-            spacing: 10
+            spacing: 8
             visible: shelfItems.length === 0
 
             SvgIcon {
                 Layout.alignment: Qt.AlignHCenter
                 iconName: "tray.and.arrow.down"
-                size: 26
-                color: Qt.rgba(1, 1, 1, panel.targeted ? 0.9 : 0.55)
+                size: 28
+                color: Qt.rgba(1, 1, 1, panel.targeted ? 0.95 : 0.45)
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: "Drop files here"
+                text: "Drop files anywhere to stash"
                 color: Qt.rgba(1, 1, 1, 0.55)
                 font.family: Typography.family
-                font.pixelSize: Typography.s13
+                font.pixelSize: Typography.s12
                 font.weight: Typography.medium
                 renderType: Text.QtRendering
             }
         }
 
-        // Chip row once files have landed.
-        Item {
+        // Populated state
+        ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 10
+            anchors.margins: 8
+            spacing: 4
             visible: shelfItems.length > 0
 
-            Flickable {
-                id: chipFlick
-                anchors.fill: parent
-                anchors.rightMargin: clearLabel.visible ? clearLabel.width + 10 : 0
-                contentWidth: chipRow.width
-                contentHeight: height
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
+            // Header bar: count + Clear all button
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                Layout.preferredHeight: 18
 
-                Row {
-                    id: chipRow
-                    height: parent.height
-                    spacing: 6
+                Text {
+                    text: root.shelfItems.length + (root.shelfItems.length === 1 ? " file" : " files")
+                    color: Colors.textTertiary
+                    font.family: Typography.family
+                    font.pixelSize: Typography.s10
+                    font.weight: Typography.medium
+                    renderType: Text.QtRendering
+                }
 
-                    Repeater {
-                        model: shelfItems
-                        delegate: Rectangle {
-                            id: chip
-                            required property var modelData
-                            required property int index
-                            height: parent.height
-                            width: chipLabel.implicitWidth + 46
-                            radius: 8
-                            color: chipMouse.containsMouse ? Colors.fillHover : Colors.fill
+                Item { Layout.fillWidth: true }
 
-                            SvgIcon {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                iconName: "doc"
-                                size: 13
-                                color: Colors.textSecondary
-                            }
-                            Text {
-                                id: chipLabel
-                                anchors.left: parent.left
-                                anchors.leftMargin: 26
-                                anchors.right: chipX.left
-                                anchors.rightMargin: 4
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: chip.modelData.name
-                                color: Colors.textPrimary
-                                elide: Text.ElideRight
-                                font.family: Typography.familyMono
-                                font.pixelSize: Typography.s10
-                                renderType: Text.QtRendering
-                            }
-                            SvgIcon {
-                                id: chipX
-                                anchors.right: parent.right
-                                anchors.rightMargin: 6
-                                anchors.verticalCenter: parent.verticalCenter
-                                iconName: "xmark"
-                                size: 10
-                                color: chipXMouse.containsMouse ? Colors.textPrimary : Colors.textTertiary
-                            }
-                            MouseArea {
-                                id: chipXMouse
-                                anchors.fill: chipX
-                                anchors.margins: -5
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    shelfItems.splice(index, 1);
-                                    shelfItems = shelfItems.slice();
-                                }
-                            }
-                            MouseArea {
-                                id: chipMouse
-                                anchors.fill: parent
-                                anchors.rightMargin: 20
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: openProc.launch(["xdg-open", "file://" + chip.modelData.path])
-                            }
+                Rectangle {
+                    implicitWidth: clearLabel.implicitWidth + 12
+                    implicitHeight: 18
+                    radius: 9
+                    color: clearMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+
+                    Text {
+                        id: clearLabel
+                        anchors.centerIn: parent
+                        text: "Clear all"
+                        color: clearMouse.containsMouse ? Colors.textPrimary : Colors.textTertiary
+                        font.family: Typography.family
+                        font.pixelSize: Typography.s10
+                        font.weight: Typography.medium
+                        renderType: Text.QtRendering
+                    }
+                    MouseArea {
+                        id: clearMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.shelfItems = [];
+                            root.persist();
                         }
                     }
                 }
             }
 
-            Text {
-                id: clearLabel
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Clear"
-                color: clearMouse.containsMouse ? Colors.textPrimary : Colors.textTertiary
-                font.family: Typography.family
-                font.pixelSize: Typography.s10
-                font.weight: Typography.medium
-                renderType: Text.QtRendering
-                MouseArea {
-                    id: clearMouse
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: shelfItems = []
+            // Scrollable cards container
+            Flickable {
+                id: cardFlick
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: cardRow.implicitWidth + 10
+                contentHeight: height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.HorizontalFlick
+
+                WheelHandler {
+                    target: cardFlick
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    orientation: Qt.Horizontal
+                    onWheel: event => {
+                        var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+                        cardFlick.contentX = Math.max(0, Math.min(cardFlick.contentWidth - cardFlick.width, cardFlick.contentX - delta));
+                    }
+                }
+
+                Row {
+                    id: cardRow
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+
+                    Repeater {
+                        model: root.shelfItems
+
+                        delegate: Rectangle {
+                            id: card
+                            required property var modelData
+                            required property int index
+
+                            width: 82
+                            height: 94
+                            radius: 10
+                            color: cardMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                            border.width: 1
+                            border.color: cardMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.09)
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                            // Drag support to drag out to desktop / apps
+                            Drag.active: cardMouse.drag.active
+                            Drag.source: card
+                            Drag.hotSpot.x: width / 2
+                            Drag.hotSpot.y: height / 2
+                            Drag.mimeData: { "text/uri-list": "file://" + card.modelData.path }
+
+                            // Top thumbnail frame
+                            Rectangle {
+                                id: thumbFrame
+                                anchors.top: parent.top
+                                anchors.topMargin: 6
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 68
+                                height: 52
+                                radius: 8
+                                color: Qt.rgba(0, 0, 0, 0.35)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.06)
+                                clip: true
+
+                                // Image thumbnail
+                                Image {
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    visible: root.isImage(card.modelData.path)
+                                    source: visible ? "file://" + card.modelData.path : ""
+                                    fillMode: Image.PreserveAspectCrop
+                                    mipmap: true
+                                    asynchronous: true
+                                    cache: true
+                                }
+
+                                // Video icon
+                                SvgIcon {
+                                    anchors.centerIn: parent
+                                    visible: root.isVideo(card.modelData.path)
+                                    iconName: "film"
+                                    size: 26
+                                    color: "#5ac8fa"
+                                }
+
+                                // Audio icon
+                                SvgIcon {
+                                    anchors.centerIn: parent
+                                    visible: root.isAudio(card.modelData.path)
+                                    iconName: "music.note"
+                                    size: 26
+                                    color: "#ff2d55"
+                                }
+
+                                // Document / PDF icon
+                                SvgIcon {
+                                    anchors.centerIn: parent
+                                    visible: root.isDocument(card.modelData.path)
+                                    iconName: "doc.text"
+                                    size: 26
+                                    color: "#ff3b30"
+                                }
+
+                                // Archive icon
+                                SvgIcon {
+                                    anchors.centerIn: parent
+                                    visible: root.isArchive(card.modelData.path)
+                                    iconName: "doc.zipper"
+                                    size: 26
+                                    color: "#ff9f0a"
+                                }
+
+                                // Code icon
+                                SvgIcon {
+                                    anchors.centerIn: parent
+                                    visible: root.isCode(card.modelData.path)
+                                    iconName: "code"
+                                    size: 24
+                                    color: "#30d158"
+                                }
+
+                                // Generic fallback icon
+                                SvgIcon {
+                                    anchors.centerIn: parent
+                                    visible: !root.isImage(card.modelData.path)
+                                             && !root.isVideo(card.modelData.path)
+                                             && !root.isAudio(card.modelData.path)
+                                             && !root.isDocument(card.modelData.path)
+                                             && !root.isArchive(card.modelData.path)
+                                             && !root.isCode(card.modelData.path)
+                                    iconName: "doc"
+                                    size: 26
+                                    color: "#a2845e"
+                                }
+                            }
+
+                            // Bottom file name label
+                            Text {
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 4
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width - 8
+                                height: 26
+                                text: card.modelData.name
+                                color: Colors.textPrimary
+                                font.family: Typography.family
+                                font.pixelSize: Typography.s10
+                                font.weight: Typography.medium
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideMiddle
+                                wrapMode: Text.WrapAnywhere
+                                maximumLineCount: 2
+                                renderType: Text.QtRendering
+                            }
+
+                            // Top-right close badge (shows on hover)
+                            Rectangle {
+                                id: closeBadge
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.margins: 3
+                                width: 18
+                                height: 18
+                                radius: 9
+                                z: 5
+                                visible: cardMouse.containsMouse || xMouse.containsMouse
+                                color: xMouse.containsMouse ? Colors.systemRed : Qt.rgba(0, 0, 0, 0.75)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.2)
+
+                                SvgIcon {
+                                    anchors.centerIn: parent
+                                    iconName: "xmark"
+                                    size: 8
+                                    color: Colors.white
+                                }
+                                MouseArea {
+                                    id: xMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.removeAt(card.index)
+                                }
+                            }
+
+                            // Card click / drag area
+                            MouseArea {
+                                id: cardMouse
+                                anchors.fill: parent
+                                anchors.rightMargin: closeBadge.visible ? 18 : 0
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                drag.target: card
+                                onClicked: openProc.launch(["xdg-open", card.modelData.path])
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -282,14 +467,11 @@ Item {
         DropArea {
             id: panelDrop
             anchors.fill: parent
-            // No keys filter: every file type (and path-bearing text) lands.
             onDropped: drop => root.addPaths(root.pathsFromDrop(drop))
         }
     }
 
     // ------------------------------------------------------------- popover
-    // Quick Share picker (FileShareView's popover): headline, provider rows
-    // with a check on the active one, and the "Currently:" footer.
     Rectangle {
         id: sharePopover
         visible: false
@@ -304,7 +486,6 @@ Item {
         border.width: 1
         border.color: Colors.hairline
 
-        // Click-away catcher under the popover.
         MouseArea {
             anchors.fill: parent
             z: -1
@@ -328,9 +509,7 @@ Item {
 
             Repeater {
                 model: QuickShareService.available
-
                 delegate: Rectangle {
-                    id: row
                     required property var modelData
                     Layout.fillWidth: true
                     implicitHeight: 26
@@ -343,14 +522,14 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         iconName: "checkmark"
                         size: 11
-                        visible: QuickShareService.selected === row.modelData.id
+                        visible: QuickShareService.selected === modelData.id
                         color: Colors.accent
                     }
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: 18
                         anchors.verticalCenter: parent.verticalCenter
-                        text: row.modelData.id
+                        text: modelData.id
                         color: Colors.textPrimary
                         font.family: Typography.family
                         font.pixelSize: Typography.s11
@@ -362,7 +541,7 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            QuickShareService.select(row.modelData.id);
+                            QuickShareService.select(modelData.id);
                             sharePopover.visible = false;
                         }
                     }
@@ -385,13 +564,16 @@ Item {
     }
 
     // ------------------------------------------------------------- helpers
-    property var shelfItems: []
+    function removeAt(index) {
+        var next = root.shelfItems.slice();
+        next.splice(index, 1);
+        root.shelfItems = next;
+        root.persist();
+    }
 
-    // Landed files become {name, path} chips (deduped, trailing slashes
-    // trimmed so "/dir/" and "/dir" are one chip).
     function addPaths(paths) {
         if (!paths || paths.length === 0) return;
-        var next = shelfItems.slice();
+        var next = root.shelfItems.slice();
         for (var i = 0; i < paths.length; i++) {
             var p = paths[i];
             var dup = false;
@@ -403,10 +585,10 @@ Item {
             var name = trimmed.split("/").pop();
             next.push({ name: name !== "" ? name : p, path: p });
         }
-        shelfItems = next;
+        root.shelfItems = next;
+        root.persist();
     }
 
-    // DropArea hands us QUrls; only local file paths belong on the shelf.
     function pathsFromDrop(drop) {
         var out = [];
         var urls = drop.urls || [];
@@ -421,6 +603,33 @@ Item {
         }
         return out;
     }
+
+    function persist() {
+        saveProc.command = [
+            "bash", "-c",
+            "mkdir -p \"$(dirname '" + root.shelfPath + "')\" && printf %s '" + JSON.stringify(root.shelfItems).replace(/'/g, "'\\''") + "' > '" + root.shelfPath + "'"
+        ];
+        saveProc.running = true;
+    }
+
+    Process {
+        id: loadProc
+        command: ["bash", "-c", "cat '" + root.shelfPath + "' 2>/dev/null || true"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var txt = this.text.trim();
+                if (txt.length > 0) {
+                    try {
+                        var parsed = JSON.parse(txt);
+                        if (Array.isArray(parsed)) root.shelfItems = parsed;
+                    } catch (e) {}
+                }
+            }
+        }
+    }
+
+    Process { id: saveProc }
 
     Process {
         id: picker
@@ -442,8 +651,6 @@ Item {
         }
     }
 
-    // Discover providers when the tab first shows.
     onVisibleChanged: if (visible) QuickShareService.ensureDiscovered()
-
     Component.onCompleted: if (visible) QuickShareService.ensureDiscovered()
 }

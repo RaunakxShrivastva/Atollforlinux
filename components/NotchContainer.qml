@@ -28,6 +28,10 @@ Item {
     property bool shadowsEnabled: Settings.showShadow
     // Atoll's extras menu (the header's "…" button).
     property bool extrasOpen: false
+    property bool galleryOpen: false
+    property string previousTab: "HOME"
+    property bool mediaOnlyMode: false
+    property bool mediaLyricsOpen: false
 
     // Raised by the header gear capsule; the shell opens the Settings window.
     signal settingsRequested()
@@ -52,11 +56,15 @@ Item {
     // input); shell.qml then lets the island take focus on demand.
     readonly property bool wantsKeyboard:
         root.clipboardPopoverOpen || notesClipboard.wantsKeyboard
+        || (root.expanded && root.activeTab === "CHAT" && Settings.chatEnabled)
         || (root.expanded && root.activeTab === "TERMINAL" && Settings.terminalEnabled)
+        || (root.expanded && root.activeTab === "SECTIONS" && tabSections.searchHasFocus)
 
     // Tabs that no longer exist (or that live elsewhere now) fall back.
     function sanitizeTab(tab) {
         if (tab === "CALENDAR") return "HOME";
+        if (tab === "CHAT" && !Settings.chatEnabled) return "HOME";
+        if (tab === "CONTROLS" && !Settings.controlCenterEnabled) return "HOME";
         if (tab === "CLIPBOARD" && !hasDedicatedClipboardTab) return "NOTES";
         if (tab === "TERMINAL" && !Settings.terminalEnabled) return "HOME";
         if (tab === "USAGE" && !Settings.llmUsageEnabled) return "HOME";
@@ -66,14 +74,35 @@ Item {
     // Tab crossfade geometry: each tab's slide direction is its position
     // relative to the active one (outgoing exits opposite the incoming).
     readonly property var tabOrder: ({
-        "HOME": 0, "SHELF": 1, "TERMINAL": 2, "STATS": 3, "USAGE": 4,
-        "TIMER": 5, "NOTES": 6, "CLIPBOARD": 7, "DOWNLOADS": 8
+        "HOME": 0, "CHAT": 1, "CONTROLS": 2, "SHELF": 3, "TERMINAL": 4, "STATS": 5, "USAGE": 6,
+        "TIMER": 7, "NOTES": 8, "CLIPBOARD": 9, "DOWNLOADS": 10, "SECTIONS": 11
     })
     function tabRel(tab) {
         var a = root.tabOrder[root.activeTab];
         var b = root.tabOrder[tab];
         if (a === undefined || b === undefined) return 0;
         return Math.max(-1, Math.min(1, b - a));
+    }
+
+    function switchTabByOffset(delta) {
+        if (!headerBar || !headerBar.visibleTabs || headerBar.visibleTabs.length <= 1) return;
+        var tabs = headerBar.visibleTabs;
+        var currentIdx = -1;
+        for (var i = 0; i < tabs.length; i++) {
+            if (tabs[i].id === root.activeTab) {
+                currentIdx = i;
+                break;
+            }
+        }
+        if (currentIdx < 0) currentIdx = 0;
+        var newIdx = (currentIdx + delta) % tabs.length;
+        if (newIdx < 0) newIdx += tabs.length;
+
+        root.extrasOpen = false;
+        root.galleryOpen = false;
+        root.colorPopoverOpen = false;
+        root.clipboardPopoverOpen = false;
+        root.activeTab = tabs[newIdx].id;
     }
 
     readonly property bool expanded: mode !== "COMPACT"
@@ -84,7 +113,9 @@ Item {
     // whenever the island closes.
     onExpandedChanged: {
         if (!expanded) {
+            mediaOnlyMode = false;
             extrasOpen = false;
+            galleryOpen = false;
             colorPopoverOpen = false;
             clipboardPopoverOpen = false;
         }
@@ -92,7 +123,10 @@ Item {
 
     // "Open last tab by default" (General > Behaviour): remember every switch.
     onActiveTabChanged: {
-        if (Settings.openLastTab) Settings.set("lastTab", activeTab);
+        if (activeTab !== "SECTIONS") {
+            previousTab = activeTab;
+            if (Settings.openLastTab) Settings.set("lastTab", activeTab);
+        }
     }
 
     // ---- Morph driver ----
@@ -176,7 +210,9 @@ Item {
     // The reserved strip collapses as the notch opens, so the shape does not
     // jump when the pin becomes ineligible.
     readonly property real pinnedShownHeight: root.pinnedReserve * root.compactProgress
-    readonly property real compactHeight: root.compactBaseHeight + root.pinnedShownHeight
+    readonly property real compactHeight: (root.hudActive && Settings.verticalHUD)
+        ? Math.max(root.compactBaseHeight, hud.implicitHeight + 14)
+        : (root.compactBaseHeight + root.pinnedShownHeight)
     // "Customise physical notch width" gates whether a notched display honours
     // the custom closed width; the floating pill always does.
     readonly property real compactBaseWidth: (island || Settings.customizePhysicalNotchWidth)
@@ -188,6 +224,9 @@ Item {
     // property (rather than the raw target) lets the notch morph smoothly
     // when content appears or leaves.
     readonly property real compactWidthTarget: {
+        if (root.hudActive) {
+            return Math.max(compactBaseWidth, hud.implicitWidth + 32);
+        }
         var base = compactBaseWidth;
         var content = compactPill.implicitWidth + 28;
         if (content <= base) return base;
@@ -202,7 +241,7 @@ Item {
     // Per-tab content heights live in the spec so the harness stays in sync.
     readonly property real contentHeight: Atoll.tabContentHeight(activeTab)
 
-    readonly property real headerHeight: Atoll.headerButton + Atoll.headerPadding * 2
+    readonly property real headerHeight: (root.mediaOnlyMode || root.activeTab === "CONTROLS" || root.activeTab === "SECTIONS") ? 0 : (Atoll.headerButton + Atoll.headerPadding * 2)
     // Atoll grows the open notch with the number of enabled tabs
     // (recommendedMinimumNotchWidth: >=6 -> 770, >=5 -> 690, else 640).
     readonly property real tabMinWidth: headerBar.visibleTabs.length >= 6 ? Atoll.notchOpenMinWidth6
@@ -210,19 +249,62 @@ Item {
                                         : Atoll.notchOpenMinWidthFew
     // Open width: Settings > "Open width" (minimalistic mode uses Atoll's 420),
     // but never narrower than the header strip needs or the tab count asks for.
-    readonly property real openWidth: Math.max(
-        Math.max(Settings.minimalisticUI ? Atoll.islandOpenWidth : Settings.openWidth,
-                 island ? 0 : tabMinWidth),
-        headerBar.implicitWidth + Atoll.headerPadding * 2,
-        root.sideLyricsRequiredWidth)
+    readonly property real openWidth: {
+        if (root.mediaOnlyMode) return 430;
+        if (root.activeTab === "SECTIONS") {
+            return Math.max(620, Settings.openWidth);
+        }
+        if (root.activeTab === "CONTROLS") {
+            return Math.max(640, Settings.openWidth);
+        }
+        if (root.activeTab === "TIMER") {
+            return 500;
+        }
+        if (root.activeTab === "SHELF") {
+            return 600;
+        }
+        if (root.activeTab === "NOTES" || root.activeTab === "CLIPBOARD") {
+            return 530;
+        }
+        if (root.activeTab === "USAGE") {
+            return Math.max(760, Settings.openWidth);
+        }
+        if (root.activeTab === "CHAT") {
+            return Math.max(580, Settings.openWidth);
+        }
+        return Math.max(
+            Math.max(Settings.minimalisticUI ? Atoll.islandOpenWidth : Settings.openWidth,
+                     island ? 0 : tabMinWidth),
+            headerBar.implicitWidth + Atoll.headerPadding * 2,
+            root.sideLyricsRequiredWidth);
+    }
+
     // Atoll uses a fixed 200 in notch mode, but our widgets are taller than
     // Atoll's bespoke views, so grow to fit rather than clip.
-    readonly property real openHeight: Math.max(
-        island ? Atoll.islandOpenHeight : Atoll.notchOpenHeight,
-        headerHeight + contentHeight + Atoll.headerPadding)
+    readonly property real openHeight: {
+        if (root.mediaOnlyMode) return root.mediaLyricsOpen ? 440 : 186;
+        if (root.activeTab === "TIMER") {
+            return headerHeight + 125 + Atoll.headerPadding;
+        }
+        if (root.activeTab === "CHAT") {
+            return headerHeight + 310 + Atoll.headerPadding;
+        }
+        return Math.max(
+            island ? Atoll.islandOpenHeight : Atoll.notchOpenHeight,
+            headerHeight + contentHeight + Atoll.headerPadding);
+    }
 
-    readonly property real bodyWidth: compactWidth + (openWidth - compactWidth) * p
-    readonly property real bodyHeight: compactHeight + (openHeight - compactHeight) * p
+    property real animatedOpenWidth: openWidth
+    Behavior on animatedOpenWidth {
+        NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic }
+    }
+    readonly property real bodyWidth: compactWidth + (animatedOpenWidth - compactWidth) * p
+
+    property real animatedOpenHeight: openHeight
+    Behavior on animatedOpenHeight {
+        NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic }
+    }
+    readonly property real bodyHeight: compactHeight + (animatedOpenHeight - compactHeight) * p
 
     implicitWidth: bodyWidth
     implicitHeight: bodyHeight
@@ -252,7 +334,7 @@ Item {
     // "Hide non-notch until hover" (General > Displays): the floating pill is
     // fully hidden (shape and content) while idle, like an auto-hiding bar.
     readonly property bool restHidden: Settings.hideNonNotchUntilHover && island
-        && !expanded && !notchHover.hovered
+        && !expanded && !root.pointerInNotch
 
     // ---- Silhouette (solid black, per Atoll) ----
     NotchShape {
@@ -439,14 +521,37 @@ Item {
             root.activeTab = "SHELF";
             root.mode = "EXPANDED";
         }
-        onExited: if (!notchHover.hovered) collapseTimer.restart()
+        onExited: if (!root.pointerInNotch && !root.wantsKeyboard) collapseTimer.restart()
         onDropped: drop => {
-            var sp = shelfView.mapToItem(root, 0, 0);
-            var inside = drop.x >= sp.x && drop.x <= sp.x + shelfView.width
-                      && drop.y >= sp.y && drop.y <= sp.y + shelfView.height;
-            if (!inside)
-                shelfView.addPaths(shelfView.pathsFromDrop(drop));
-            if (!notchHover.hovered) collapseTimer.restart();
+            var paths = shelfView.pathsFromDrop(drop);
+            if (paths && paths.length > 0) {
+                shelfView.addPaths(paths);
+            }
+            if (!root.pointerInNotch && !root.wantsKeyboard) collapseTimer.restart();
+        }
+    }
+
+    // Ancestor HoverHandler on root so child MouseAreas / Controls (e.g. Notes
+    // cards, TextField, TextArea) never steal hover from the notch.
+    HoverHandler {
+        id: rootHover
+    }
+
+    readonly property bool pointerInNotch: notchHover.hovered || rootHover.hovered
+    onPointerInNotchChanged: {
+        if (pointerInNotch) {
+            collapseTimer.stop();
+            if (!root.expanded && Settings.openOnHover) hoverOpenTimer.restart();
+        } else if (!quickAccessHover.hovered && !bridgeHover.hovered) {
+            hoverOpenTimer.stop();
+            if (!root.wantsKeyboard) collapseTimer.restart();
+        }
+    }
+    onWantsKeyboardChanged: {
+        if (wantsKeyboard) {
+            collapseTimer.stop();
+        } else if (root.expanded && !root.pointerInNotch && !quickAccessHover.hovered && !bridgeHover.hovered) {
+            collapseTimer.restart();
         }
     }
 
@@ -462,15 +567,6 @@ Item {
 
         HoverHandler {
             id: notchHover
-            onHoveredChanged: {
-                if (hovered) {
-                    collapseTimer.stop();
-                    if (!root.expanded && Settings.openOnHover) hoverOpenTimer.restart();
-                } else {
-                    hoverOpenTimer.stop();
-                    collapseTimer.restart();
-                }
-            }
         }
 
         // Click/tap also opens, so the island is usable with "Open notch on
@@ -478,15 +574,20 @@ Item {
         TapHandler {
             acceptedButtons: Qt.LeftButton
             onTapped: {
-                if (root.expanded && root.mode !== "COMPACT") root.mode = "COMPACT";
-                else root.expandNow();
+                if (root.expanded && root.mode !== "COMPACT") {
+                    root.mode = "COMPACT";
+                } else {
+                    root.mediaOnlyMode = false;
+                    root.expandNow();
+                }
             }
         }
 
         // ---- Gestures (General > Behaviour) ----
         // Scroll: horizontal seeks/skips the track, vertical opens/closes.
+        // Disabled when expanded so inner views (homeRow, lyrics, etc.) receive gestures cleanly!
         WheelHandler {
-            enabled: Settings.values.enableGestures === true
+            enabled: Settings.values.enableGestures === true && !root.expanded
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
                 var dy = event.angleDelta.y;
@@ -500,18 +601,26 @@ Item {
                         if (dir > 0) mprisService.next(); else mprisService.previous();
                     }
                 } else {
-                    var v = dy * (Settings.values.reverseScrollGestures === true ? -1 : 1);
-                    if (v > 0) root.expandNow();
-                    else if (Settings.values.closeGestureEnabled === true) root.mode = "COMPACT";
+                    // Two-finger vertical swipe/scroll: NEVER close notch when expanded!
+                    if (!root.expanded) {
+                        var v = dy * (Settings.values.reverseScrollGestures === true ? -1 : 1);
+                        if (v > 0) {
+                            root.expandNow();
+                            event.accepted = true;
+                        }
+                    } else {
+                        // Let child views (lyrics list, scrollable panels) receive vertical scroll events
+                        event.accepted = false;
+                    }
                 }
-                event.accepted = true;
             }
         }
 
         // Horizontal drag = swipe to skip (enableGestures + horizontal gestures).
+        // Only active on compact pill!
         DragHandler {
             id: swipe
-            enabled: Settings.values.enableGestures === true
+            enabled: Settings.values.enableGestures === true && !root.expanded
             target: null
             xAxis.enabled: true
             yAxis.enabled: false
@@ -536,6 +645,122 @@ Item {
                 }
             }
         }
+
+        // ---- Expanded Two-Finger Horizontal Trackpad Swipe Across All Tabs ----
+        // Works anywhere on the notch (including top area / header bar), without clicking or holding.
+        // Excludes the calendar area on HOME tab so dates remain scrollable.
+        property real tabSwipeAccumulator: 0
+        Timer {
+            id: tabSwipeResetTimer
+            interval: 300
+            repeat: false
+            onTriggered: hoverZone.tabSwipeAccumulator = 0
+        }
+        Timer {
+            id: tabSwipeCooldownTimer
+            interval: 220
+            repeat: false
+        }
+
+        WheelHandler {
+            id: expandedTabSwipeWheel
+            enabled: root.expanded && !root.mediaOnlyMode
+            acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
+            orientation: Qt.Horizontal
+            target: null
+            onWheel: event => {
+                // Calendar exclusion on HOME tab
+                if (root.activeTab === "HOME" && typeof homeCalendarHost !== "undefined" && homeCalendarHost && homeCalendarHost.visible) {
+                    var calPos = homeCalendarHost.mapToItem(hoverZone, 0, 0);
+                    var px = (event.position ? event.position.x : (event.x !== undefined ? event.x : 0));
+                    var py = (event.position ? event.position.y : (event.y !== undefined ? event.y : 0));
+                    if (px >= calPos.x && px <= (calPos.x + homeCalendarHost.width) &&
+                        py >= calPos.y && py <= (calPos.y + homeCalendarHost.height)) {
+                        event.accepted = false;
+                        return;
+                    }
+                }
+
+                // Timer ruler exclusion on TIMER tab (lets ruler drag/scroll freely without switching tabs)
+                if (root.activeTab === "TIMER" && typeof tabTimer !== "undefined" && tabTimer && tabTimer.visible) {
+                    var tPos = tabTimer.mapToItem(hoverZone, 0, 0);
+                    var px = (event.position ? event.position.x : (event.x !== undefined ? event.x : 0));
+                    var py = (event.position ? event.position.y : (event.y !== undefined ? event.y : 0));
+                    if (px >= tPos.x && px <= (tPos.x + tabTimer.width) &&
+                        py >= (tPos.y + 30) && py <= (tPos.y + tabTimer.height)) {
+                        event.accepted = false;
+                        return;
+                    }
+                }
+
+                // If swipe cooldown is active (preventing multi-tab jump in a single finger flick), absorb extra events
+                if (tabSwipeCooldownTimer.running) {
+                    event.accepted = true;
+                    return;
+                }
+
+                var dx = 0;
+                var dy = 0;
+                if (event.pixelDelta && (event.pixelDelta.x !== 0 || event.pixelDelta.y !== 0)) {
+                    dx = event.pixelDelta.x;
+                    dy = event.pixelDelta.y;
+                } else if (event.angleDelta) {
+                    dx = event.angleDelta.x / 12;
+                    dy = event.angleDelta.y / 12;
+                }
+
+                // Ignore if vertical scrolling is dominant
+                if (Math.abs(dx) <= Math.abs(dy) || Math.abs(dx) < 0.5) {
+                    event.accepted = false;
+                    return;
+                }
+
+                hoverZone.tabSwipeAccumulator += dx;
+                tabSwipeResetTimer.restart();
+
+                var threshold = 25;
+                if (Math.abs(hoverZone.tabSwipeAccumulator) >= threshold) {
+                    var dir = hoverZone.tabSwipeAccumulator * (Settings.values.reverseSwipeGestures === true ? -1 : 1);
+                    hoverZone.tabSwipeAccumulator = 0;
+                    tabSwipeCooldownTimer.restart();
+                    root.switchTabByOffset(dir > 0 ? 1 : -1);
+                }
+                event.accepted = true;
+            }
+        }
+
+        // Touchscreen only swipe support (does not capture mouse / touchpad clicks)
+        DragHandler {
+            id: expandedTabTouchSwipe
+            enabled: root.expanded && !root.mediaOnlyMode
+            acceptedDevices: PointerDevice.TouchScreen
+            target: null
+            xAxis.enabled: true
+            yAxis.enabled: false
+            property real dragStart: 0
+            onActiveChanged: {
+                if (active) dragStart = centroid.position.x;
+            }
+            onCentroidChanged: {
+                if (!active) return;
+                var px = centroid.position.x;
+                var py = centroid.position.y;
+                if (root.activeTab === "HOME" && typeof homeCalendarHost !== "undefined" && homeCalendarHost && homeCalendarHost.visible) {
+                    var calPos = homeCalendarHost.mapToItem(hoverZone, 0, 0);
+                    if (px >= calPos.x && px <= (calPos.x + homeCalendarHost.width) &&
+                        py >= calPos.y && py <= (calPos.y + homeCalendarHost.height)) {
+                        return;
+                    }
+                }
+                var dx = centroid.position.x - dragStart;
+                var threshold = 30;
+                if (Math.abs(dx) >= threshold) {
+                    var dir = dx * (Settings.values.reverseSwipeGestures === true ? -1 : 1);
+                    dragStart = centroid.position.x;
+                    root.switchTabByOffset(dir > 0 ? 1 : -1);
+                }
+            }
+        }
     }
 
     // ---- Sneak peek (Media > "Enable sneak peek") ----
@@ -553,13 +778,25 @@ Item {
         }
     }
 
+    Connections {
+        target: audio
+        function onHeadphoneConnected(name) {
+            if (Settings.values.enableHeadphoneDetection !== false) {
+                if (root.hudActive) return;
+                root.sneakActive = true;
+                root.mode = "EXPANDED";
+                sneakTimer.restart();
+            }
+        }
+    }
+
     property bool sneakActive: false
     Timer {
         id: sneakTimer
         interval: Settings.sneakPeekStyle === "compact" ? 2200 : 3400
         onTriggered: {
             root.sneakActive = false;
-            if (!notchHover.hovered) root.mode = "COMPACT";
+            if (!root.pointerInNotch && !root.wantsKeyboard) root.mode = "COMPACT";
         }
     }
 
@@ -618,7 +855,7 @@ Item {
         interval: Math.max(0, Settings.minHoverDuration * 1000)
         repeat: false
         onTriggered: {
-            if (notchHover.hovered && !root.expanded) root.expandNow();
+            if (root.pointerInNotch && !root.expanded) root.expandNow();
         }
     }
 
@@ -627,6 +864,7 @@ Item {
     // never reopens on STATS/TIMER just because the pointer reached it.
     function expandNow() {
         if (root.expanded) return;
+        root.mediaOnlyMode = false;
         root.mode = "EXPANDED";
         if (Settings.openLastTab) {
             root.activeTab = Settings.str("lastTab", "HOME");
@@ -646,7 +884,9 @@ Item {
         onTriggered: {
             // "Auto-close when idle" off keeps the notch open until the user
             // closes it (tap, close gesture, or an action that collapses).
-            if (Settings.autoCloseNotch && !notchHover.hovered
+            if (Settings.autoCloseNotch && !root.pointerInNotch
+                && !quickAccessHover.hovered && !bridgeHover.hovered
+                && !root.wantsKeyboard
                 && root.mode !== "COMPACT" && !timerService.isRunning) {
                 root.mode = "COMPACT";
             }
@@ -680,7 +920,6 @@ Item {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -root.pinnedShownHeight / 2
             width: Math.min(implicitWidth, parent.width - 8)
-            clockTime: ""
             isMediaPlaying: mprisService.isPlaying
             title: mprisService.hasMedia ? mprisService.trackTitle : ""
             artist: mprisService.hasMedia ? mprisService.trackArtist : ""
@@ -707,11 +946,15 @@ Item {
                 root.mode = "EXPANDED";
                 root.activeTab = "CLIPBOARD";
             }
+            onAlbumArtClicked: {
+                root.mediaOnlyMode = true;
+                root.mode = "EXPANDED";
+                root.activeTab = "HOME";
+            }
             barCount: Settings.visualizerBarCount
             reduceMotion: Settings.reduceMotionEnabled
             idleAlive: !mprisService.hasMedia && !root.hudActive && !Settings.reduceMotionEnabled
             timerActive: timerService.isRunning
-                         && Settings.values.timerDisplayMode === "liveActivity"
                          && Settings.closedShowTimer
             timerText: timerService.formattedTime
         }
@@ -782,9 +1025,13 @@ Item {
 
             NotchHeaderBar {
                 id: headerBar
+                visible: !root.mediaOnlyMode && root.activeTab !== "CONTROLS" && root.activeTab !== "SECTIONS"
+                Layout.preferredHeight: visible ? Atoll.headerButton : 0
+                Layout.topMargin: visible ? Atoll.headerPadding : 0
                 presentation: root.presentation
                 closedWidth: Atoll.closedWidth
                 activeTab: root.activeTab
+                showControls: Settings.controlCenterEnabled
                 batteryLevel: sysService.batteryPercent
                 isCharging: sysService.isCharging
                 showTimer: Settings.timerFeature
@@ -805,6 +1052,7 @@ Item {
                 showDownloads: Settings.values.enableDownloadsWidget === true
                 showTerminal: Settings.terminalEnabled
                 showUsage: Settings.llmUsageEnabled
+                showChat: Settings.chatEnabled
                 reduceMotion: Settings.reduceMotionEnabled
                 showColorPicker: Settings.colorPickerIcon
                 showBattery: Settings.showBattery
@@ -814,11 +1062,23 @@ Item {
                                 && Settings.values.showCaffeinateIcon !== false
                 caffeinateActive: caffeinate.active
                 extrasOpen: root.extrasOpen
+                galleryOpen: root.activeTab === "SECTIONS"
                 onCaffeinateToggled: caffeinate.toggle()
-                onExtrasToggled: root.extrasOpen = !root.extrasOpen
-                Layout.topMargin: Atoll.headerPadding
+                onExtrasToggled: {
+                    root.extrasOpen = !root.extrasOpen;
+                }
+                onGalleryToggled: {
+                    root.extrasOpen = false;
+                    if (root.activeTab === "SECTIONS") {
+                        root.activeTab = root.previousTab || "HOME";
+                    } else {
+                        root.previousTab = root.activeTab;
+                        root.activeTab = "SECTIONS";
+                    }
+                }
                 onTabSelected: tab => {
                     root.extrasOpen = false;
+                    root.galleryOpen = false;
                     // Both popovers float over the tab content, so switching tabs
                     // (or dismissing the extras menu) puts them away.
                     root.colorPopoverOpen = false;
@@ -859,6 +1119,8 @@ Item {
             }
 
             Item {
+                id: tabContentHost
+
                 // Preferred width (not Layout.fillWidth): the ColumnLayout's
                 // fill pass sizes this child against the window width instead
                 // of its own, pushing every tab's right edge 2*sideInset past
@@ -878,6 +1140,33 @@ Item {
                     blurMax: 40
                 }
 
+                // Standalone Minimalist Media Player (Activated by clicking album art on compact pill)
+                Loader {
+                    id: miniMusicViewLoader
+                    anchors.fill: parent
+                    visible: root.mediaOnlyMode
+                    source: "../modules/vorssaint/notch/modules/VorssaintMusicView.qml"
+                    Binding {
+                        target: miniMusicViewLoader.item
+                        property: "mprisService"
+                        value: mprisService
+                    }
+                    Binding {
+                        target: miniMusicViewLoader.item
+                        property: "lyricsService"
+                        value: lyricsService
+                    }
+                    Connections {
+                        target: miniMusicViewLoader.item
+                        ignoreUnknownSignals: true
+                        function onToggleLyricsRequested() {
+                            if (miniMusicViewLoader.item) {
+                                root.mediaLyricsOpen = miniMusicViewLoader.item.showLyrics;
+                            }
+                        }
+                    }
+                }
+
                 // ---- Home: media player beside the calendar ----
                 // NotchHomeView.mainContent = HStack(alignment: .top) { MusicPlayerView;
                 // CalendarView }. The player carries the wider share (the
@@ -886,6 +1175,8 @@ Item {
                 Item {
                     id: homeRow
                     anchors.fill: parent
+
+
                     // Tab transition (Atoll-style): crossfade with a slight
                     // slide + scale; the direction follows the tab's position
                     // relative to the active one, so the outgoing view exits
@@ -899,7 +1190,7 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: homeRow._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
@@ -1114,7 +1405,7 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: tabStats._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
@@ -1147,6 +1438,23 @@ Item {
                 // ---- Usage tab (Atoll's NotchLLMUsageView) ----
                 // Atoll refreshes on the view's .onAppear; a tab switch is the
                 // same moment here. The service debounces to one scan a minute.
+                AiChatView {
+                    id: tabChat
+                    anchors.fill: parent
+                    property real _slide: root.activeTab === "CHAT" ? 0
+                        : root.tabRel("CHAT") * (Settings.reduceMotionEnabled ? 0 : 20)
+                    opacity: root.activeTab === "CHAT" ? 1 : 0
+                    enabled: root.activeTab === "CHAT"
+                    scale: root.activeTab === "CHAT" ? 1
+                        : (Settings.reduceMotionEnabled ? 1 : 0.96)
+                    transformOrigin: Item.Center
+                    transform: Translate { x: tabChat._slide }
+                    visible: !root.mediaOnlyMode && opacity > 0.001
+                    Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+                    Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+                }
+
                 LLMUsageView {
                     id: tabUsage
                     anchors.fill: parent
@@ -1163,7 +1471,7 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: tabUsage._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
@@ -1190,18 +1498,31 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: tabTimer._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     formattedTime: timerService.formattedTime
                     isRunning: timerService.isRunning
+                    timerMode: timerService.mode
+                    secondsRemaining: timerService.secondsRemaining
+                    selectedMinutes: timerService.selectedMinutes
+                    pomodoroPhase: timerService.pomodoroPhase
                     presets: Settings.values.timerPresets || []
                     displayMode: Settings.str("timerDisplayMode", "tab")
                     onStartTimer: seconds => timerService.startTimer(seconds)
+                    onStartPomodoro: timerService.startPomodoro()
                     onStartStopwatch: timerService.startStopwatch()
                     onTogglePause: timerService.togglePause()
                     onResetTimer: timerService.reset()
+                    onSetMode: mode => timerService.setMode(mode)
+                    onSetMinutes: mins => {
+                        timerService.selectedMinutes = mins;
+                        if (!timerService.isRunning) {
+                            timerService.secondsRemaining = mins * 60;
+                            timerService.initialSeconds = mins * 60;
+                        }
+                    }
                 }
 
                 TerminalView {
@@ -1220,7 +1541,7 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: tabTerminal._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
@@ -1246,7 +1567,7 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: tabDownloads._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
@@ -1274,7 +1595,7 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: notesClipboard._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
@@ -1330,7 +1651,7 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: tabClipboard._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
@@ -1372,10 +1693,48 @@ Item {
                         : (Settings.reduceMotionEnabled ? 1 : 0.96)
                     transformOrigin: Item.Center
                     transform: Translate { x: shelfView._slide }
-                    visible: opacity > 0.001
+                    visible: !root.mediaOnlyMode && opacity > 0.001
                     Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
                     Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+
+
+                }
+
+                // Shima Control Center: quick controls platter, media, triple sliders
+                ControlCenterView {
+                    id: controlCenterView
+                    anchors.fill: parent
+                    audioService: audio
+                    brightnessService: brightness
+                    caffeinateService: caffeinate
+                    mprisService: mprisService
+                    notifService: notifService
+                    sysService: sysService
+                    onGalleryClicked: {
+                        root.extrasOpen = false;
+                        if (root.activeTab === "SECTIONS") {
+                            root.activeTab = "CONTROLS";
+                        } else {
+                            root.previousTab = "CONTROLS";
+                            root.activeTab = "SECTIONS";
+                        }
+                    }
+
+                    property real _slide: root.activeTab === "CONTROLS" ? 0
+                        : root.tabRel("CONTROLS") * (Settings.reduceMotionEnabled ? 0 : 20)
+                    opacity: root.activeTab === "CONTROLS" ? 1 : 0
+                    enabled: root.activeTab === "CONTROLS"
+                    scale: root.activeTab === "CONTROLS" ? 1
+                        : (Settings.reduceMotionEnabled ? 1 : 0.96)
+                    transformOrigin: Item.Center
+                    transform: Translate { x: controlCenterView._slide }
+                    visible: !root.mediaOnlyMode && opacity > 0.001
+                    Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+                    Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+
+
                 }
 
                 // ---- Extras menu (header "…") ----
@@ -1407,6 +1766,37 @@ Item {
                             root.exec("\"" + Quickshell.shellDir.toString().replace(/^file:\/\//, "")
                                       + "/bin/atoll\" stop");
                         }
+                    }
+                }
+
+                // ---- Section Gallery Tab (1:1 Vorssaint Destination Launcher) ----
+                TabsGalleryPanel {
+                    id: tabSections
+                    anchors.fill: parent
+                    caffeinateService: caffeinate
+                    activeTab: root.previousTab || "HOME"
+
+                    property real _slide: root.activeTab === "SECTIONS" ? 0
+                        : root.tabRel("SECTIONS") * (Settings.reduceMotionEnabled ? 0 : 20)
+                    opacity: root.activeTab === "SECTIONS" ? 1 : 0
+                    enabled: root.activeTab === "SECTIONS"
+                    scale: root.activeTab === "SECTIONS" ? 1
+                        : (Settings.reduceMotionEnabled ? 1 : 0.96)
+                    transformOrigin: Item.Center
+                    transform: Translate { x: tabSections._slide }
+                    visible: !root.mediaOnlyMode && opacity > 0.001
+                    Behavior on opacity { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+                    Behavior on _slide { NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic } }
+
+                    onTabSelected: tab => {
+                        root.activeTab = tab;
+                    }
+                    onCloseRequested: {
+                        root.activeTab = root.previousTab || "HOME";
+                    }
+                    onColorPickerRequested: {
+                        root.colorPickerPanelRequested();
                     }
                 }
 
@@ -1507,8 +1897,38 @@ Item {
     IpcHandler {
         target: "atoll"
         function tab(name: string): void {
+            collapseTimer.stop();
+            root.mediaOnlyMode = false;
+            root.mode = "EXPANDED";
             root.activeTab = root.sanitizeTab(name);
-            if (!root.expanded) root.mode = "EXPANDED";
+            if (name !== "SECTIONS") tabSections.showingToolsSubSheet = false;
+        }
+        function tools(): void {
+            collapseTimer.stop();
+            root.mode = "EXPANDED";
+            root.activeTab = "SECTIONS";
+            tabSections.showingToolsSubSheet = true;
+        }
+        function switchTab(delta: int): void {
+            root.switchTabByOffset(delta);
+        }
+        function debugTabs(): string {
+            var tabs = headerBar.visibleTabs;
+            var res = [];
+            for (var i = 0; i < tabs.length; i++) res.push(tabs[i].id);
+            return "Current: " + root.activeTab + " | Tabs: " + res.join(", ");
+        }
+        function mediaOnly(): void {
+            collapseTimer.stop();
+            root.mediaOnlyMode = true;
+            root.mode = "EXPANDED";
+            root.activeTab = "HOME";
+        }
+        function toggleLyrics(): void {
+            root.mediaLyricsOpen = !root.mediaLyricsOpen;
+            if (miniMusicViewLoader.item) {
+                miniMusicViewLoader.item.showLyrics = root.mediaLyricsOpen;
+            }
         }
         function collapse(): void { root.mode = "COMPACT"; }
         // Dev/test: feed the live terminal session (e.g. termSend "pwd").
@@ -1523,7 +1943,8 @@ Item {
         }
         // Dev/test: inspect the live notification parse + pill geometry.
         function notifProbe(): string {
-            return notifService.appName + " | " + notifService.summary + " | "
+            return "mediaOnly=" + root.mediaOnlyMode + " | mediaLyrics=" + root.mediaLyricsOpen + " | openH=" + root.openHeight + " | bodyH=" + root.bodyHeight + " | animH=" + root.animatedOpenHeight
+                 + " | " + notifService.appName + " | " + notifService.summary + " | "
                  + notifService.body + " | icon=" + notifService.appIcon
                  + " | active=" + notifService.hasActiveNotification
                  + " | pillW=" + compactPill.implicitWidth
@@ -1552,7 +1973,253 @@ Item {
                  + " | homeRowMirror=" + homeRow.mirror
                  + " | homeRowVis=" + homeRow.visible
                  + " | homeRowOp=" + homeRow.opacity
-                 + " | activeTab=" + root.activeTab;
+                 + " | activeTab=" + root.activeTab
+                 + " | sideWidgetsSide=" + Settings.sideWidgetsSide
+                 + " | isLeft=" + quickAccessColumn.isLeft
+                 + " | colX=" + quickAccessColumn.x
+                 + " | rootW=" + root.width;
+        }
+    }
+
+    // ── Continuous Hover Corridor between Notch & Quick Access Buttons ──
+    Item {
+        id: hoverBridge
+        readonly property bool isLeft: Settings.sideWidgetsSide === "left"
+        x: isLeft ? (-quickAccessColumn.width - 24) : root.width
+        width: quickAccessColumn.width + 24
+        anchors.top: root.top
+        anchors.bottom: quickAccessColumn.bottom
+        visible: root.expanded && Settings.atollPinnedWidgets.length > 0
+        z: 49
+
+        HoverHandler {
+            id: bridgeHover
+            onHoveredChanged: {
+                if (hovered) {
+                    collapseTimer.stop();
+                } else if (root.expanded && !root.pointerInNotch && !quickAccessHover.hovered && !root.wantsKeyboard) {
+                    collapseTimer.restart();
+                }
+            }
+        }
+    }
+
+    // ── Floating Quick-Access Widget Bubble Column (Vorssaint Style) ──
+    Column {
+        id: quickAccessColumn
+        readonly property bool isLeft: Settings.sideWidgetsSide === "left"
+
+        HoverHandler {
+            id: quickAccessHover
+            onHoveredChanged: {
+                if (hovered) {
+                    collapseTimer.stop();
+                } else if (root.expanded && !root.pointerInNotch && !bridgeHover.hovered && !root.wantsKeyboard) {
+                    collapseTimer.restart();
+                }
+            }
+        }
+
+        x: isLeft ? (-width - 14) : (root.width + 14)
+        anchors.top: root.top
+        anchors.topMargin: root.island ? 4 : 8
+        spacing: 8
+        visible: root.expanded && Settings.atollPinnedWidgets.length > 0
+        opacity: root.contentProgress
+        scale: 0.8 + 0.2 * root.contentProgress
+        z: 50
+
+        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+
+        // Top Drag & Flip Pill (Allows flipping column between Left & Right side of notch)
+        Rectangle {
+            id: sideFlipPill
+            width: 38
+            height: 20
+            radius: 10
+            color: flipMouse.containsMouse ? Qt.rgba(0.24, 0.24, 0.28, 0.95) : Qt.rgba(0.12, 0.12, 0.15, 0.88)
+            border.color: flipMouse.containsMouse ? "#0a84ff" : Qt.rgba(1.0, 1.0, 1.0, 0.18)
+            border.width: 1
+
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 3
+                Text {
+                    text: quickAccessColumn.isLeft ? "◂" : "▸"
+                    font.pixelSize: 8
+                    color: "#0a84ff"
+                }
+                Text {
+                    text: "⇄"
+                    font.pixelSize: 10
+                    font.bold: true
+                    color: flipMouse.containsMouse ? "#ffffff" : Qt.rgba(1.0, 1.0, 1.0, 0.75)
+                }
+            }
+
+            MouseArea {
+                id: flipMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                drag.target: sideFlipPill
+                drag.axis: Drag.XAxis
+                drag.minimumX: quickAccessColumn.isLeft ? -20 : -200
+                drag.maximumX: quickAccessColumn.isLeft ? 200 : 20
+
+                onClicked: {
+                    Settings.toggleSideWidgetsSide();
+                }
+
+                onReleased: {
+                    if (quickAccessColumn.isLeft) {
+                        if (sideFlipPill.x > 60) Settings.setSideWidgetsSide("right");
+                    } else {
+                        if (sideFlipPill.x < -60) Settings.setSideWidgetsSide("left");
+                    }
+                    sideFlipPill.x = 0;
+                }
+            }
+        }
+
+        Repeater {
+            model: Settings.atollPinnedWidgets
+
+            Rectangle {
+                id: bubbleItem
+                required property var modelData
+                required property int index
+
+                readonly property bool isCaff: modelData === "CAFFEINE"
+                readonly property bool isSelected: !isCaff && root.activeTab === modelData
+                readonly property bool isActiveCaff: isCaff && caffeinate.active
+                readonly property bool hovered: bubbleMouse.containsMouse
+                readonly property bool pressed: bubbleMouse.pressed
+
+                function getIcon(id) {
+                    switch(id) {
+                        case "HOME": return "house.fill";
+                        case "CONTROLS": return "switch.2";
+                        case "NOWPLAYING": return "music.note";
+                        case "SHELF": return "tray.fill";
+                        case "TERMINAL": return "apple.terminal";
+                        case "CAFFEINE": return (caffeinate && caffeinate.active) ? "cup.and.saucer.fill" : "cup.and.saucer";
+                        case "COLORPICKER": return "eyedropper";
+                        case "CAPTURE": return "camera";
+                        case "RECORD": return "record.circle";
+                        case "TOOLS": return "wand.and.stars";
+                        case "TIMER": return "timer";
+                        case "STATS": return "speedometer";
+                        case "USAGE": return "chart.bar.doc.horizontal";
+                        case "CHAT": return "quote.bubble";
+                        case "NOTES": return "note.text";
+                        case "CLIPBOARD": return "doc.on.clipboard";
+                        case "DOWNLOADS": return "arrow.down.circle";
+                        default: return "app";
+                    }
+                }
+
+                width: 38
+                height: 38
+                radius: 19
+                color: isSelected
+                    ? Qt.rgba(0.24, 0.24, 0.28, 0.96)
+                    : (isActiveCaff
+                        ? Qt.rgba(0.28, 0.20, 0.08, 0.96)
+                        : (hovered ? Qt.rgba(0.18, 0.18, 0.22, 0.94) : Qt.rgba(0.09, 0.09, 0.11, 0.92)))
+                border.color: isSelected
+                    ? (Settings.accent || "#0a84ff")
+                    : (isActiveCaff
+                        ? "#ff9f0a"
+                        : (hovered ? Qt.rgba(1.0, 1.0, 1.0, 0.35) : Qt.rgba(1.0, 1.0, 1.0, 0.14)))
+                border.width: (isSelected || isActiveCaff) ? 1.5 : 1
+
+                scale: pressed ? 0.92 : (hovered ? 1.06 : 1.0)
+                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+                Behavior on color { ColorAnimation { duration: 140 } }
+                Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                SvgIcon {
+                    anchors.centerIn: parent
+                    iconName: bubbleItem.getIcon(bubbleItem.modelData)
+                    size: 16
+                    color: bubbleItem.isSelected ? "#ffffff"
+                        : (bubbleItem.isActiveCaff ? "#ff9f0a" : (bubbleItem.hovered ? "#ffffff" : "#a1a1a6"))
+                }
+
+                MouseArea {
+                    id: bubbleMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+
+                    drag.target: bubbleItem
+                    drag.axis: Drag.XAndYAxis
+                    drag.minimumX: quickAccessColumn.isLeft ? -40 : -260
+                    drag.maximumX: quickAccessColumn.isLeft ? 260 : 40
+                    drag.minimumY: -60
+                    drag.maximumY: 60
+
+                    property int startIndex: index
+
+                    onReleased: {
+                        if (quickAccessColumn.isLeft) {
+                            if (bubbleItem.x > 140) {
+                                // Dragged across the screen to right side!
+                                Settings.setSideWidgetsSide("right");
+                            } else if (bubbleItem.x > 25) {
+                                // Dragged inward back to notch! Unpin!
+                                Settings.toggleAtollPinnedWidget(bubbleItem.modelData);
+                            }
+                        } else {
+                            if (bubbleItem.x < -140) {
+                                // Dragged across the screen to left side!
+                                Settings.setSideWidgetsSide("left");
+                            } else if (bubbleItem.x < -25) {
+                                // Dragged inward back to notch! Unpin!
+                                Settings.toggleAtollPinnedWidget(bubbleItem.modelData);
+                            }
+                        }
+
+                        // Vertical hold-and-drag reordering
+                        var yDelta = Math.round(bubbleItem.y / (bubbleItem.height + 8));
+                        if (yDelta !== 0) {
+                            var targetIdx = startIndex + yDelta;
+                            if (targetIdx >= 0 && targetIdx < Settings.atollPinnedWidgets.length) {
+                                Settings.movePinnedWidget(startIndex, targetIdx);
+                            }
+                        }
+
+                        bubbleItem.x = 0;
+                        bubbleItem.y = 0;
+                    }
+
+                    onClicked: {
+                        if (bubbleItem.isCaff) {
+                            caffeinate.toggle();
+                        } else if (bubbleItem.modelData === "COLORPICKER") {
+                            root.colorPickerPanelRequested();
+                        } else if (bubbleItem.modelData === "CAPTURE") {
+                            Quickshell.execDetached(["bash", "-c", "grim ~/Pictures/Screenshot_$(date +%Y%m%d_%H%M%S).png"]);
+                        } else if (bubbleItem.modelData === "RECORD") {
+                            Quickshell.execDetached(["bash", "-c", "wf-recorder -f ~/Videos/Record_$(date +%Y%m%d_%H%M%S).mp4 2>/dev/null"]);
+                        } else if (bubbleItem.modelData === "TOOLS") {
+                            root.activeTab = "SECTIONS";
+                            tabSections.showingToolsSubSheet = true;
+                        } else if (bubbleItem.modelData === "NOWPLAYING") {
+                            root.extrasOpen = false;
+                            root.galleryOpen = false;
+                            root.activeTab = "HOME";
+                        } else {
+                            root.extrasOpen = false;
+                            root.galleryOpen = false;
+                            root.activeTab = bubbleItem.modelData;
+                        }
+                    }
+                }
+            }
         }
     }
 }

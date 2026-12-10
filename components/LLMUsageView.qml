@@ -1,403 +1,585 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import "../theme"
+import "../modules/dock/ii" as IiDock
 
-// Usage tab, ported from components/Notch/NotchLLMUsageView.swift.
-//
-// One card per enabled provider, each with a header (name + subscription-plan
-// badge) and a body: quota gauges when the provider reports limits, token
-// windows otherwise, and a plain reason string when the provider failed.
-// `service` is the LLMUsageService singleton (or a stand-in in a harness) and is
-// only read through `.results`; `providers` is the already-filtered
-// [{ id, name }] list so the view needs no settings.
-//
-// Antigravity's Gemini/Claude pool switch and New API's per-account balance
-// rows are not reproduced: their data sources (the macOS Antigravity app tree
-// and a configured New API endpoint) do not exist here, so those cards always
-// take the failure branch and show the reason instead of a dead control.
-ColumnLayout {
+/**
+ * Beautiful, fully-functional AI Plan & Quota Usage section for Atoll Notch.
+ * Powered by IiDock.AiPlanUsage (live Python backend for Antigravity, Claude, ChatGPT, OpenRouter).
+ */
+Item {
     id: root
-
-    anchors.fill: parent
-    anchors.margins: 8
 
     property var service: null
     property var providers: []
     property bool featureEnabled: true
 
-    // NB: not named `data` - that is QQuickItem's default property, and
-    // redeclaring it stops child items being assigned to the item at all.
-    readonly property var snapshots: root.service ? root.service.results : ({})
+    // Selected filter: "all" or specific targetId (e.g. "antigravity:gemini", "antigravity:other", "openrouter", "claude")
+    property string selectedFilter: "all"
 
-    spacing: 8
-
-    // ------------------------------------------------------------ data utils --
-
-    function snapshotFor(id) {
-        var d = root.snapshots || {};
-        var r = d[id];
-        return r === undefined ? ({ status: "loading" }) : r;
+    // Retain service while visible so it polls and stays fresh
+    Component.onCompleted: {
+        if (visible) IiDock.AiPlanUsage.retain();
+    }
+    Component.onDestruction: {
+        IiDock.AiPlanUsage.release();
+    }
+    onVisibleChanged: {
+        if (visible) {
+            IiDock.AiPlanUsage.retain();
+            IiDock.AiPlanUsage.ensureFresh();
+        } else {
+            IiDock.AiPlanUsage.release();
+        }
     }
 
-    function totalTokens(t) {
-        return (t && t.input ? t.input : 0) + (t && t.output ? t.output : 0);
+    // Helper functions for provider colors
+    function getProviderColor(item) {
+        var pid = String(item?.providerId ?? "");
+        var gid = String(item?.groupId ?? "");
+        if (pid === "antigravity") {
+            if (gid === "gemini") return "#4285f4";
+            if (gid === "other") return "#ea580c";
+            return "#0a84ff";
+        }
+        if (pid === "claude") return "#ea580c";
+        if (pid === "chatgpt") return "#10b981";
+        if (pid === "openrouter") return "#8b5cf6";
+        if (pid === "opencode") return "#3b82f6";
+        if (pid === "zai") return "#f59e0b";
+        if (pid === "kimi") return "#ec4899";
+        return "#0a84ff";
     }
 
-    function hasLimits(snap) {
-        return (snap.sessionLimit !== undefined && snap.sessionLimit !== null)
-            || (snap.weekLimit !== undefined && snap.weekLimit !== null);
+    function getProviderIcon(item) {
+        var pid = String(item?.providerId ?? "");
+        var gid = String(item?.groupId ?? "");
+        if (pid === "antigravity") {
+            if (gid === "gemini") return "✦";
+            if (gid === "other") return "⚡";
+            return "▲";
+        }
+        if (pid === "claude") return "✳";
+        if (pid === "chatgpt") return "❂";
+        if (pid === "openrouter") return "❖";
+        return "◆";
     }
 
-    // Atoll's tokens(): 1.2M / 34.5k / 812.
-    function tokensText(n) {
-        if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
-        if (n >= 1000) return (n / 1000).toFixed(1) + "k";
-        return String(n);
+    // Filter items based on selectedFilter
+    readonly property var filteredItems: {
+        var all = Array.from(IiDock.AiPlanUsage.items ?? []);
+        if (root.selectedFilter === "all") return all;
+        return all.filter(function(it) {
+            var targetId = String(it.providerId ?? "");
+            if (it.groupId) targetId += ":" + it.groupId;
+            return targetId === root.selectedFilter || String(it.providerId) === root.selectedFilter;
+        });
     }
 
-    function money(v) {
-        return "$" + Number(v || 0).toFixed(2);
+    // Selected provider object (for status/errors)
+    readonly property var currentSelectedProvider: {
+        if (root.selectedFilter === "all") return null;
+        var pList = IiDock.AiPlanUsage.displayProviders ?? [];
+        for (var i = 0; i < pList.length; i++) {
+            if (String(pList[i].targetId ?? pList[i].id) === root.selectedFilter) return pList[i];
+        }
+        return null;
     }
-
-    // Cost is an estimate from local token counts, not a subscription bill; an
-    // unpriced model makes it partial ("+") or unknowable ("est. n/a") rather
-    // than a misleading $0.00.
-    function costLabel(t) {
-        if (!t || t.unpriced !== true) return root.money(t ? t.cost : 0);
-        return (t.cost > 0) ? (root.money(t.cost) + "+") : "est. n/a";
-    }
-
-    function displayValue(t) {
-        if (t && t.pct === true) return root.totalTokens(t) + "%";
-        return root.tokensText(root.totalTokens(t));
-    }
-
-    function percentLeft(t) {
-        return Math.round(Math.max(0, Math.min(1, (t && t.cost ? t.cost : 0))) * 100);
-    }
-
-    function gaugeFraction(limit) {
-        if (!limit || !limit.limit) return 0;
-        return Math.min(limit.used / limit.limit, 1);
-    }
-
-    function gaugeTint(fraction) {
-        if (fraction > 0.95) return Colors.systemRed;
-        if (fraction > 0.9) return Colors.atollOrange;
-        return Colors.accent;
-    }
-
-    function usedPercent(limit) {
-        return Math.round(limit && limit.used ? limit.used : 0);
-    }
-
-    // Atoll's resetsIn(): "" when unset or already past, so the label is omitted.
-    function resetsIn(epoch) {
-        if (!epoch) return "";
-        var seconds = Math.floor(Number(epoch) - Date.now() / 1000);
-        if (seconds <= 0) return "";
-        var days = Math.floor(seconds / 86400);
-        var hours = Math.floor(seconds / 3600);
-        var minutes = Math.floor((seconds % 3600) / 60);
-        if (days > 0) return "resets in " + days + "d " + (hours % 24) + "h " + minutes + "m";
-        return hours > 0 ? ("resets in " + hours + "h " + minutes + "m")
-                         : ("resets in " + minutes + "m");
-    }
-
-    // -------------------------------------------------------------- disabled --
 
     ColumnLayout {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        visible: !root.featureEnabled
+        anchors.fill: parent
+        anchors.margins: 10
         spacing: 8
-        Item { Layout.fillHeight: true }
-        SvgIcon {
-            Layout.alignment: Qt.AlignHCenter
-            iconName: "chart.bar.doc.horizontal"
-            size: 28
-            color: Colors.textSecondary
-        }
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: "LLM usage monitoring is disabled"
-            color: Colors.textSecondary
-            font.family: Typography.family
-            font.pixelSize: Typography.s12
-            font.weight: Typography.medium
-            renderType: Text.QtRendering
-        }
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: "Enable it in Settings → Stats"
-            color: Colors.textTertiary
-            font.family: Typography.family
-            font.pixelSize: Typography.s10
-            renderType: Text.QtRendering
-        }
-        Item { Layout.fillHeight: true }
-    }
 
-    // ----------------------------------------------------------------- cards --
+        // ═════════════════════════════════════════════════════════════════════
+        // TOP HEADER: Filter Chips & Refresh Action
+        // ═════════════════════════════════════════════════════════════════════
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
 
-    RowLayout {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        visible: root.featureEnabled
-        spacing: 10
-
-        Repeater {
-            model: root.providers
-            delegate: Rectangle {
-                id: card
-                required property var modelData
-
+            // Horizontal Filter Chips
+            Flickable {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: 12
-                color: Qt.rgba(1, 1, 1, 0.06)
+                implicitHeight: 28
+                contentWidth: filterChipsRow.implicitWidth
+                contentHeight: 28
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
 
-                readonly property var snap: root.snapshotFor(card.modelData.id)
-                readonly property string status: card.snap.status
-                readonly property bool isNewAPI: card.modelData.id === "newAPI"
-                readonly property bool isCursor: card.modelData.id === "cursor"
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 10
+                Row {
+                    id: filterChipsRow
                     spacing: 6
 
-                    // ---- header: name + plan badge ----
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
+                    // "All" Chip
+                    Rectangle {
+                        height: 26
+                        width: allLabel.implicitWidth + 20
+                        radius: 13
+                        color: root.selectedFilter === "all" ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.06)
+                        border.width: 1
+                        border.color: root.selectedFilter === "all" ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(1, 1, 1, 0.10)
 
                         Text {
-                            Layout.fillWidth: true
-                            text: card.modelData.name
-                            color: Colors.textPrimary
-                            elide: Text.ElideRight
-                            font.family: Typography.family
-                            font.pixelSize: Typography.s13
-                            font.weight: Typography.semibold
-                            renderType: Text.QtRendering
-                        }
-
-                        // Subscription plan badge ("Max 5x"); Claude only, so it
-                        // renders only when a successful snapshot carries one.
-                        Rectangle {
-                            visible: card.status === "success" && card.snap.plan !== undefined
-                                     && card.snap.plan !== null && card.snap.plan !== ""
-                            implicitWidth: planLabel.implicitWidth + 10
-                            implicitHeight: 14
-                            radius: 7
-                            color: Qt.rgba(1, 1, 1, 0.12)
-                            Text {
-                                id: planLabel
-                                anchors.centerIn: parent
-                                text: card.snap.plan || ""
-                                color: Colors.textSecondary
-                                font.family: Typography.family
-                                font.pixelSize: Typography.s9
-                                font.weight: Typography.semibold
-                                renderType: Text.QtRendering
-                            }
-                        }
-
-                    }
-
-                    // ---- loading ----
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        visible: card.status === "loading"
-                        SvgIcon {
+                            id: allLabel
                             anchors.centerIn: parent
-                            iconName: "progress_activity"
-                            size: 14
-                            color: Colors.textSecondary
-                            RotationAnimation on rotation {
-                                from: 0
-                                to: 360
-                                duration: 900
-                                loops: Animation.Infinite
-                                running: card.status === "loading"
-                            }
-                        }
-                    }
-
-                    // ---- failure ----
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        visible: card.status === "failure"
-                        text: card.snap.reason ? card.snap.reason : "Unavailable"
-                        color: Colors.textSecondary
-                        wrapMode: Text.WordWrap
-                        verticalAlignment: Text.AlignTop
-                        lineHeight: 1.15
-                        font.family: Typography.family
-                        font.pixelSize: Typography.s10
-                        renderType: Text.QtRendering
-                    }
-
-                    // ---- success: quota gauges ----
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: card.status === "success" && root.hasLimits(card.snap)
-                                     && !card.isNewAPI
-                        spacing: 6
-
-                        QuotaGauge {
-                            Layout.fillWidth: true
-                            visible: card.snap.sessionLimit !== null && card.snap.sessionLimit !== undefined
-                            label: card.isCursor ? "Cursor Models" : "Session"
-                            limit: card.snap.sessionLimit
-                        }
-
-                        QuotaGauge {
-                            Layout.fillWidth: true
-                            visible: card.snap.weekLimit !== null && card.snap.weekLimit !== undefined
-                            label: card.isCursor ? "Other Models" : "Week"
-                            limit: card.snap.weekLimit
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            visible: !card.isCursor
-                            WindowRow { Layout.fillWidth: true; label: "Today"; totals: card.snap.today; compact: true }
-                            WindowRow { Layout.fillWidth: true; label: "Week"; totals: card.snap.week; compact: true }
-                        }
-                    }
-
-                    // ---- success: token windows (no limits; e.g. Claude) ----
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: card.status === "success" && !root.hasLimits(card.snap)
-                                 && !card.isNewAPI && !card.isCursor
-                        spacing: 6
-
-                        WindowRow { Layout.fillWidth: true; label: "Today"; totals: card.snap.today; prominent: true }
-                        WindowRow { Layout.fillWidth: true; label: "Week"; totals: card.snap.week }
-                        WindowRow { Layout.fillWidth: true; label: "Session"; totals: card.snap.session }
-                        Text {
-                            Layout.fillWidth: true
-                            text: "quota unavailable"
-                            color: Colors.textSecondary
-                            opacity: 0.7
+                            text: "All Models"
+                            color: root.selectedFilter === "all" ? "#ffffff" : Qt.rgba(1, 1, 1, 0.65)
                             font.family: Typography.family
-                            font.pixelSize: Typography.s9
-                            renderType: Text.QtRendering
+                            font.pixelSize: 11
+                            font.weight: root.selectedFilter === "all" ? Font.DemiBold : Font.Normal
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.selectedFilter = "all"
+                        }
+                    }
+
+                    // Dynamic Provider Chips
+                    Repeater {
+                        model: IiDock.AiPlanUsage.displayProviders ?? []
+
+                        delegate: Rectangle {
+                            id: provChip
+                            required property var modelData
+                            readonly property string chipTargetId: String(provChip.modelData.targetId ?? provChip.modelData.id ?? "")
+                            readonly property bool isChosen: root.selectedFilter === chipTargetId
+                            readonly property bool isAvail: provChip.modelData.available === true
+
+                            height: 26
+                            width: chipContentRow.implicitWidth + 18
+                            radius: 13
+                            color: isChosen ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.05)
+                            border.width: 1
+                            border.color: isChosen ? Qt.rgba(1, 1, 1, 0.38) : Qt.rgba(1, 1, 1, 0.10)
+                            opacity: isAvail ? 1.0 : 0.55
+
+                            Row {
+                                id: chipContentRow
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                // Status Dot
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 6
+                                    height: 6
+                                    radius: 3
+                                    color: isAvail ? (provChip.modelData.groupId === "gemini" ? "#4285f4" : (provChip.modelData.groupId === "other" ? "#ea580c" : "#10b981")) : Qt.rgba(1, 1, 1, 0.3)
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: String(provChip.modelData.name ?? provChip.chipTargetId)
+                                    color: isChosen ? "#ffffff" : Qt.rgba(1, 1, 1, 0.70)
+                                    font.family: Typography.family
+                                    font.pixelSize: 11
+                                    font.weight: isChosen ? Font.DemiBold : Font.Normal
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.selectedFilter = provChip.chipTargetId
+                            }
                         }
                     }
                 }
             }
-        }
-    }
 
-    // ---------------------------------------------------------- micro-parts --
-
-    // One label/value row: "Week   12.3k   $1.42" (Atoll's window()).
-    component WindowRow: RowLayout {
-        id: windowRow
-        property string label: ""
-        property var totals: null
-        property bool prominent: false
-        property bool compact: false
-        spacing: 6
-
-        Text {
-            Layout.preferredWidth: windowRow.compact ? 56 : 48
-            text: windowRow.label
-            color: Colors.textSecondary
-            elide: Text.ElideRight
-            font.family: Typography.family
-            font.pixelSize: Typography.s9
-            renderType: Text.QtRendering
-        }
-        Text {
-            text: root.displayValue(windowRow.totals)
-            color: Colors.textPrimary
-            font.family: Typography.familyRounded
-            font.pixelSize: windowRow.compact ? 11 : (windowRow.prominent ? 17 : 13)
-            font.weight: windowRow.prominent ? Typography.bold : Typography.semibold
-            renderType: Text.QtRendering
-        }
-        Item { Layout.fillWidth: true }
-        Text {
-            text: (windowRow.totals && windowRow.totals.pct === true)
-                  ? (root.percentLeft(windowRow.totals) + "% left")
-                  : root.costLabel(windowRow.totals)
-            color: Colors.textSecondary
-            font.family: Typography.familyRounded
-            font.pixelSize: Typography.s9
-            renderType: Text.QtRendering
-        }
-    }
-
-    // A limit bar: label + reset countdown, a capsule track/fill and the
-    // used/left percentages (Atoll's quotaGauge()).
-    component QuotaGauge: ColumnLayout {
-        id: gauge
-        property string label: ""
-        property var limit: null
-        spacing: 3
-
-        readonly property real fraction: root.gaugeFraction(gauge.limit)
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-            Text {
-                Layout.fillWidth: true
-                text: gauge.label
-                color: Colors.textSecondary
-                elide: Text.ElideRight
-                font.family: Typography.family
-                font.pixelSize: Typography.s9
-                font.weight: Typography.semibold
-                renderType: Text.QtRendering
-            }
-            Text {
-                text: root.resetsIn(gauge.limit ? gauge.limit.resetsAt : 0)
-                color: Colors.textSecondary
-                font.family: Typography.family
-                font.pixelSize: Typography.s9
-                renderType: Text.QtRendering
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 6
-            radius: 3
-            color: Qt.rgba(1, 1, 1, 0.15)
+            // Live Refresh Capsule
             Rectangle {
-                width: Math.max(4, parent.width * gauge.fraction)
-                height: parent.height
-                radius: 3
-                color: root.gaugeTint(gauge.fraction)
+                implicitHeight: 26
+                implicitWidth: refreshRow.implicitWidth + 18
+                radius: 13
+                color: refreshArea.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(1, 1, 1, 0.07)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.14)
+
+                Row {
+                    id: refreshRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "↻"
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: IiDock.AiPlanUsage.refreshing ? "#0a84ff" : Qt.rgba(1, 1, 1, 0.8)
+                        rotation: IiDock.AiPlanUsage.refreshing ? 180 : 0
+                        Behavior on rotation {
+                            NumberAnimation { duration: 400; easing.type: Easing.OutCubic }
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: IiDock.AiPlanUsage.refreshing ? "Updating…" : "Sync"
+                        font.family: Typography.family
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: Qt.rgba(1, 1, 1, 0.85)
+                    }
+                }
+
+                MouseArea {
+                    id: refreshArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    enabled: !IiDock.AiPlanUsage.refreshing
+                    onClicked: IiDock.AiPlanUsage.refresh(true)
+                }
             }
         }
 
-        RowLayout {
+        // ═════════════════════════════════════════════════════════════════════
+        // MAIN QUOTA CARDS
+        // ═════════════════════════════════════════════════════════════════════
+        Item {
             Layout.fillWidth: true
-            spacing: 6
-            Text {
-                text: root.usedPercent(gauge.limit) + "% used"
-                color: Colors.textPrimary
-                font.family: Typography.familyRounded
-                font.pixelSize: Typography.s9
-                renderType: Text.QtRendering
+            Layout.fillHeight: true
+
+            // Cards Scrollable Container
+            Flickable {
+                id: cardsFlickable
+                anchors.fill: parent
+                contentWidth: cardsRow.implicitWidth
+                contentHeight: height
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.HorizontalFlick
+                clip: true
+                visible: root.filteredItems.length > 0
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.NoButton
+                    onWheel: wheel => {
+                        cardsFlickable.contentX = Math.max(0, Math.min(cardsFlickable.contentWidth - cardsFlickable.width, cardsFlickable.contentX - wheel.angleDelta.y * 1.5));
+                    }
+                }
+
+                Row {
+                    id: cardsRow
+                    spacing: 8
+                    height: parent.height
+
+                    Repeater {
+                        model: root.filteredItems
+
+                        delegate: Rectangle {
+                            id: quotaCard
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool isCredits: quotaCard.modelData.metricKind === "credits"
+                            readonly property real usedPct: Math.max(0, Math.min(100, Number(quotaCard.modelData.usedPercent) || 0))
+                            readonly property real remPct: Math.max(0, Math.min(100, Number(quotaCard.modelData.remainingPercent) || (100 - usedPct)))
+                            readonly property string themeCol: root.getProviderColor(quotaCard.modelData)
+                            readonly property bool isWarning: usedPct >= 80
+                            readonly property bool isCritical: usedPct >= 95
+
+                            readonly property int totalVisibleCards: Math.max(1, root.filteredItems.length)
+                            // Auto-fit perfectly when <= 3 cards so zero pixels are chopped off
+                            width: totalVisibleCards <= 3
+                                ? Math.floor((cardsFlickable.width - (totalVisibleCards - 1) * cardsRow.spacing) / totalVisibleCards)
+                                : Math.max(215, Math.floor((cardsFlickable.width - 2 * cardsRow.spacing) / 3))
+                            height: cardsFlickable.height
+                            radius: 14
+                            color: Qt.rgba(1, 1, 1, 0.05)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.12)
+
+                            // Subtle Top Glow Line
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.margins: 1
+                                height: 2
+                                radius: 1
+                                opacity: 0.85
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "transparent" }
+                                    GradientStop { position: 0.2; color: quotaCard.themeCol }
+                                    GradientStop { position: 0.8; color: quotaCard.themeCol }
+                                    GradientStop { position: 1.0; color: "transparent" }
+                                }
+                            }
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 4
+
+                                // 1. Card Header: Model Badge & Window
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    // Symbol Icon Circle
+                                    Rectangle {
+                                        width: 22
+                                        height: 22
+                                        radius: 11
+                                        color: Qt.rgba(1, 1, 1, 0.10)
+                                        border.width: 1
+                                        border.color: Qt.rgba(1, 1, 1, 0.16)
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: root.getProviderIcon(quotaCard.modelData)
+                                            font.pixelSize: 11
+                                            color: quotaCard.themeCol
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: -1
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: {
+                                                var gName = String(quotaCard.modelData.groupName ?? "");
+                                                if (gName.length > 0) return gName;
+                                                return String(quotaCard.modelData.providerName ?? "AI Model");
+                                            }
+                                            color: "#ffffff"
+                                            font.family: Typography.family
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: String(quotaCard.modelData.providerName ?? "")
+                                            color: Qt.rgba(1, 1, 1, 0.50)
+                                            font.family: Typography.family
+                                            font.pixelSize: 9
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    // Window Pill
+                                    Rectangle {
+                                        implicitHeight: 18
+                                        implicitWidth: windowText.implicitWidth + 12
+                                        radius: 9
+                                        color: Qt.rgba(1, 1, 1, 0.08)
+                                        border.width: 1
+                                        border.color: Qt.rgba(1, 1, 1, 0.12)
+
+                                        Text {
+                                            id: windowText
+                                            anchors.centerIn: parent
+                                            text: String(quotaCard.modelData.windowLabel ?? "Limit")
+                                            color: Qt.rgba(1, 1, 1, 0.75)
+                                            font.family: Typography.family
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillHeight: true }
+
+                                // 2. Main Stat Display
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+
+                                        Text {
+                                            text: quotaCard.isCredits 
+                                                ? IiDock.AiPlanUsage.creditAmountText(quotaCard.modelData, false)
+                                                : Math.round(quotaCard.usedPct) + "%"
+                                            color: quotaCard.isCritical ? "#ff453a" : (quotaCard.isWarning ? "#ff9f0a" : "#ffffff")
+                                            font.family: Typography.familyRounded
+                                            font.pixelSize: 22
+                                            font.bold: true
+                                        }
+
+                                        Text {
+                                            text: quotaCard.isCredits 
+                                                ? "Available balance" 
+                                                : Math.round(quotaCard.remPct) + "% remaining"
+                                            color: Qt.rgba(1, 1, 1, 0.60)
+                                            font.family: Typography.family
+                                            font.pixelSize: 10
+                                        }
+                                    }
+
+                                    // Reset Pill Tag (if has reset)
+                                    Rectangle {
+                                        visible: !quotaCard.isCredits && Number(quotaCard.modelData.resetsAt) > 0
+                                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                        implicitHeight: 22
+                                        implicitWidth: resetRow.implicitWidth + 12
+                                        radius: 6
+                                        color: Qt.rgba(1, 1, 1, 0.08)
+                                        border.width: 1
+                                        border.color: Qt.rgba(1, 1, 1, 0.14)
+
+                                        Row {
+                                            id: resetRow
+                                            anchors.centerIn: parent
+                                            spacing: 4
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "⏱"
+                                                font.pixelSize: 9
+                                                color: Qt.rgba(1, 1, 1, 0.6)
+                                            }
+
+                                            Text {
+                                                id: resetText
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: IiDock.AiPlanUsage.formatReset(quotaCard.modelData.resetsAt)
+                                                color: Qt.rgba(1, 1, 1, 0.75)
+                                                font.family: Typography.family
+                                                font.pixelSize: 9
+                                                font.weight: Font.Medium
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // 3. Progress Bar (For Quotas)
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    visible: !quotaCard.isCredits
+                                    implicitHeight: 6
+                                    radius: 3
+                                    color: Qt.rgba(1, 1, 1, 0.10)
+
+                                    Rectangle {
+                                        height: parent.height
+                                        width: Math.max(height, parent.width * quotaCard.usedPct / 100)
+                                        radius: 3
+                                        color: quotaCard.isCritical ? "#ff453a" : (quotaCard.isWarning ? "#ff9f0a" : quotaCard.themeCol)
+
+                                        Behavior on width {
+                                            NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                                        }
+                                    }
+                                }
+
+                                // Status / Details Row
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    visible: !quotaCard.isCredits
+
+                                    Text {
+                                        text: quotaCard.usedPct === 0 ? "Full Quota Available" : (Math.round(quotaCard.usedPct) + "% consumed")
+                                        color: Qt.rgba(1, 1, 1, 0.45)
+                                        font.family: Typography.family
+                                        font.pixelSize: 9
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+
+                                    Text {
+                                        text: "Active"
+                                        color: "#30d158"
+                                        font.family: Typography.family
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            Item { Layout.fillWidth: true }
-            Text {
-                text: Math.max(0, 100 - root.usedPercent(gauge.limit)) + "% left"
-                color: Colors.textSecondary
-                font.family: Typography.familyRounded
-                font.pixelSize: Typography.s9
-                renderType: Text.QtRendering
+
+            // Empty / Sign-in Needed State
+            Rectangle {
+                anchors.fill: parent
+                visible: root.filteredItems.length === 0
+                radius: 14
+                color: Qt.rgba(1, 1, 1, 0.05)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.12)
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    width: Math.min(parent.width - 40, 420)
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: (root.currentSelectedProvider?.needsSignIn === true) ? "🔐" : "🤖"
+                        font.pixelSize: 28
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: {
+                            if (root.currentSelectedProvider) {
+                                return String(root.currentSelectedProvider.error ?? "") || (root.currentSelectedProvider.name + " is not connected yet.");
+                            }
+                            return IiDock.AiPlanUsage.errorMessage || "No AI usage quotas detected. Connect Antigravity, Claude Code, or OpenRouter.";
+                        }
+                        color: Qt.rgba(1, 1, 1, 0.85)
+                        font.family: Typography.family
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        wrapMode: Text.WordWrap
+                    }
+
+                    // Sign-in Action Button (e.g. for Claude Code)
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: root.currentSelectedProvider?.needsSignIn === true
+                        implicitHeight: 28
+                        implicitWidth: signinRow.implicitWidth + 24
+                        radius: 14
+                        color: "#0a84ff"
+
+                        Row {
+                            id: signinRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: IiDock.AiPlanUsage.claudeSignInPending ? "⏳" : "➔"
+                                font.pixelSize: 11
+                                color: "#ffffff"
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: IiDock.AiPlanUsage.claudeSignInPending ? "Waiting for Terminal…" : "Refresh Sign-in"
+                                font.family: Typography.family
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: "#ffffff"
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: IiDock.AiPlanUsage.refreshClaudeSignIn()
+                        }
+                    }
+                }
             }
         }
     }

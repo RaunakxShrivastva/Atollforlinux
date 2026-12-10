@@ -17,6 +17,19 @@ import "../services"
 Item {
     id: root
 
+    FontLoader {
+        id: railFont
+        source: "../fonts/rail.ttf"
+    }
+
+    property string currentTimeString: Qt.formatDateTime(new Date(), "hh:mm")
+    Timer {
+        interval: 1000
+        repeat: true
+        running: true
+        onTriggered: root.currentTimeString = Qt.formatDateTime(new Date(), "hh:mm")
+    }
+
     property var events: []                 // every event/reminder (CalendarService.agenda)
     property date selectedDate: new Date()
     property date displayedMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -320,94 +333,125 @@ Item {
             }
         }
 
-        // ---- Right pane: the selected day ----
+        // ---- Right pane: Clock or Tasks/Events ----
         Item {
             x: root.paneWidth + root.paneSpacing
             y: 0
             width: root.paneWidth
             height: parent.height
 
-            Column {
-                anchors.centerIn: parent
-                spacing: 0
-                visible: root.dayEvents.length === 0
+            readonly property bool showClock: Settings.str("calendarRightPane", "clock") === "clock"
 
-                SvgIcon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    iconName: "calendar.badge.checkmark"
-                    color: Colors.textSecondary
-                    implicitWidth: 20
-                    implicitHeight: 20
-                }
-                Item { width: 1; height: 7 }
+            // 1. Clock (Lockscreen Rail Font)
+            Item {
+                id: clockPane
+                anchors.fill: parent
+                visible: parent.showClock
+
                 Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.emptyTitle
-                    color: Colors.textPrimary
-                    font.family: Typography.family
-                    font.pixelSize: Typography.s13
-                    renderType: Text.QtRendering
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Enjoy your free time!"
-                    color: Colors.textSecondary
-                    font.family: Typography.family
-                    font.pixelSize: Typography.s11
-                    renderType: Text.QtRendering
+                    id: clockText
+                    anchors.centerIn: parent
+                    text: root.currentTimeString
+                    font.family: railFont.name.length > 0 ? railFont.name : (railFont.status === FontLoader.Ready ? railFont.name : "Time Rail")
+                    font.pixelSize: Math.round(Math.min(parent.height * 0.82, parent.width * 0.40))
+                    font.letterSpacing: 3
+                    font.hintingPreference: Font.PreferFullHinting
+                    renderType: Text.NativeRendering
+                    antialiasing: true
+                    color: "#ffffff"
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                 }
             }
 
-            Flickable {
+            // 2. Events & Tasks list
+            Item {
+                id: tasksPane
                 anchors.fill: parent
-                anchors.topMargin: 4
-                clip: true
-                contentWidth: width
-                contentHeight: eventsColumn.height
-                boundsBehavior: Flickable.StopAtBounds
-                visible: root.dayEvents.length > 0
+                visible: !parent.showClock
 
-                ColumnLayout {
-                    id: eventsColumn
-                    width: parent.width
-                    spacing: 4
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 0
+                    visible: root.dayEvents.length === 0
 
-                    Repeater {
-                        model: root.dayEvents
-                        delegate: RowLayout {
-                            id: ev
-                            required property var modelData
-                            Layout.fillWidth: true
-                            spacing: 8
+                    SvgIcon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        iconName: "calendar.badge.checkmark"
+                        color: Colors.textSecondary
+                        implicitWidth: 20
+                        implicitHeight: 20
+                    }
+                    Item { width: 1; height: 7 }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.emptyTitle
+                        color: Colors.textPrimary
+                        font.family: Typography.family
+                        font.pixelSize: Typography.s13
+                        renderType: Text.QtRendering
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Enjoy your free time!"
+                        color: Colors.textSecondary
+                        font.family: Typography.family
+                        font.pixelSize: Typography.s11
+                        renderType: Text.QtRendering
+                    }
+                }
 
-                            Rectangle {
-                                Layout.preferredWidth: 4
-                                Layout.preferredHeight: 30
-                                radius: 2
-                                color: Colors.accent
-                            }
-                            ColumnLayout {
+                Flickable {
+                    anchors.fill: parent
+                    anchors.topMargin: 4
+                    clip: true
+                    contentWidth: width
+                    contentHeight: eventsColumn.height
+                    boundsBehavior: Flickable.StopAtBounds
+                    visible: root.dayEvents.length > 0
+
+                    ColumnLayout {
+                        id: eventsColumn
+                        width: parent.width
+                        spacing: 4
+
+                        Repeater {
+                            model: root.dayEvents
+                            delegate: RowLayout {
+                                id: ev
+                                required property var modelData
                                 Layout.fillWidth: true
-                                spacing: 1
+                                spacing: 8
 
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: ev.modelData.summary
-                                    color: Colors.textPrimary
-                                    font.family: Typography.family
-                                    font.pixelSize: Typography.s12
-                                    font.weight: Typography.semibold
-                                    elide: Text.ElideRight
-                                    renderType: Text.QtRendering
+                                Rectangle {
+                                    Layout.preferredWidth: 4
+                                    Layout.preferredHeight: 30
+                                    radius: 2
+                                    color: Colors.accent
                                 }
-                                Text {
+                                ColumnLayout {
                                     Layout.fillWidth: true
-                                    text: root.eventTime(ev.modelData)
-                                    color: Colors.textSecondary
-                                    font.family: Typography.family
-                                    font.pixelSize: Typography.s11
-                                    elide: Text.ElideRight
-                                    renderType: Text.QtRendering
+                                    spacing: 1
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: ev.modelData.summary
+                                        color: Colors.textPrimary
+                                        font.family: Typography.family
+                                        font.pixelSize: Typography.s12
+                                        font.weight: Typography.semibold
+                                        elide: Text.ElideRight
+                                        renderType: Text.QtRendering
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: root.eventTime(ev.modelData)
+                                        color: Colors.textSecondary
+                                        font.family: Typography.family
+                                        font.pixelSize: Typography.s11
+                                        elide: Text.ElideRight
+                                        renderType: Text.QtRendering
+                                    }
                                 }
                             }
                         }

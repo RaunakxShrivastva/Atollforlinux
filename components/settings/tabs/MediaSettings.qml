@@ -44,19 +44,10 @@ ColumnLayout {
         }
         FormRow {
             label: "Auto-hide inactive player"
+            divider: false
             FormToggle {
                 checked: Settings.values.autoHideInactiveNotchMediaPlayer
                 onToggled: (v) => Settings.set("autoHideInactiveNotchMediaPlayer", v)
-            }
-        }
-        FormRow {
-                    settingKey: "enableFullscreenMediaDetection"
-            label: "Fullscreen media detection"
-            description: "Pause the expanded player over fullscreen apps."
-            divider: false
-            FormToggle {
-                checked: Settings.values.enableFullscreenMediaDetection
-                onToggled: (v) => Settings.set("enableFullscreenMediaDetection", v)
             }
         }
     }

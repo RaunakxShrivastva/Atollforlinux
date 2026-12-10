@@ -48,6 +48,7 @@ Item {
         anchors.centerIn: parent
         width: root.size
         height: root.size
+        cache: false
         visible: root.assetPath !== ""
         source: root.assetPath !== "" ? Qt.resolvedUrl("../" + root.assetPath) : ""
         sourceSize.width: 256

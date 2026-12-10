@@ -49,7 +49,7 @@ ColumnLayout {
             }
         }
         FormRow {
-            label: "Tint album art by player"
+            label: "Tint artist text by player"
             divider: false
             FormToggle {
                 checked: Settings.values.playerColorTinting
@@ -206,13 +206,6 @@ ColumnLayout {
         title: "Desktop"
 
         FormRow {
-            label: "Show emoji picker"
-            FormToggle {
-                checked: Settings.values.showEmojis
-                onToggled: (v) => Settings.set("showEmojis", v)
-            }
-        }
-        FormRow {
             label: "Show mirror"
             description: "A camera preview in the opened notch."
             settingKey: "showMirror"
@@ -224,6 +217,7 @@ ColumnLayout {
         FormRow {
             label: "Mirror shape"
             settingKey: "mirrorShape"
+            divider: false
             FormPicker {
                 options: [
                     { value: "rectangle", label: "Rectangle" },
@@ -231,23 +225,6 @@ ColumnLayout {
                 ]
                 value: Settings.values.mirrorShape
                 onSelected: (v) => Settings.set("mirrorShape", v)
-            }
-        }
-        FormRow {
-            label: "Hide from screen capture"
-            description: "Keep the island out of recordings and screenshots."
-            settingKey: "hideDynamicIslandFromScreenCapture"
-            FormToggle {
-                checked: Settings.values.hideDynamicIslandFromScreenCapture
-                onToggled: (v) => Settings.set("hideDynamicIslandFromScreenCapture", v)
-            }
-        }
-        FormRow {
-            label: "Show labels in tiles"
-            divider: false
-            FormToggle {
-                checked: Settings.values.tileShowLabels
-                onToggled: (v) => Settings.set("tileShowLabels", v)
             }
         }
     }

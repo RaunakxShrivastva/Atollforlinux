@@ -24,8 +24,8 @@ ListView {
     property real fontSize: Atoll.lyricsListFontSize
     property real lineSpacing: Atoll.lyricsListLineSpacing
     property int lineLimit: Atoll.lyricsListLineLimit
-    property real paddingH: Atoll.lyricsListPaddingH
-    property real paddingV: Atoll.lyricsListPaddingV
+    property real paddingH: 4
+    property real paddingV: 2
     property bool userScroll: true
 
     readonly property var rows: Lyrics.buildRows(root.lines, root.duration, Atoll.instrumentalBreakThreshold)
@@ -50,7 +50,13 @@ ListView {
         // Before the first line (index -1) rewind to the top; mid-track a
         // missing row means staying where the words still read true.
         if (target < 0) target = root.currentIndex < 0 ? 0 : -1;
-        if (target >= 0) root.positionViewAtIndex(target, ListView.Center);
+        if (target >= 0) {
+            if (target <= 1) {
+                root.positionViewAtIndex(0, ListView.Beginning);
+            } else {
+                root.positionViewAtIndex(target, ListView.Center);
+            }
+        }
     }
 
     onCurrentIndexChanged: root.followCurrent(true)
@@ -66,6 +72,7 @@ ListView {
         implicitHeight: modelData.instrumental
             ? (Atoll.lyricsListInstrumentalFontSize + 6)
             : lineItem.implicitHeight
+        height: implicitHeight
 
         LyricLine {
             id: lineItem

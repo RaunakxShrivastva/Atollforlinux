@@ -32,6 +32,7 @@ RowLayout {
     property bool showAlbumArt: true        // closedShowAlbumArt
     property bool showTrackTitle: true      // closedShowTrackTitle
     property bool showClock: true           // closedShowClock
+    signal albumArtClicked()
 
     // Notification takeover: while one is active it replaces the media row
     // (Dynamic Island style) and the notch morphs to its content width.
@@ -134,6 +135,16 @@ RowLayout {
             color: Colors.textSecondary
             implicitWidth: 12
             implicitHeight: 12
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            preventStealing: true
+            onClicked: function(mouse) {
+                mouse.accepted = true;
+                root.albumArtClicked();
+            }
         }
     }
 

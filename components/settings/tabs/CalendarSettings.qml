@@ -29,12 +29,25 @@ ColumnLayout {
             }
         }
         FormRow {
-                    settingKey: "hideAllDayEvents"
+            settingKey: "hideAllDayEvents"
             label: "Hide all-day events"
-            divider: false
             FormToggle {
                 checked: Settings.values.hideAllDayEvents
                 onToggled: (v) => Settings.set("hideAllDayEvents", v)
+            }
+        }
+        FormRow {
+            settingKey: "calendarRightPane"
+            label: "Beside calendar display"
+            description: "Choose to display a large clock or upcoming tasks beside the calendar."
+            divider: false
+            FormSegmented {
+                options: [
+                    { value: "clock", label: "Clock" },
+                    { value: "tasks", label: "Tasks" }
+                ]
+                value: Settings.str("calendarRightPane", "clock")
+                onSelected: (v) => Settings.set("calendarRightPane", v)
             }
         }
     }

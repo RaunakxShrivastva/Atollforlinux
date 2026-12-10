@@ -34,11 +34,11 @@ ColumnLayout {
         }
         FormRow {
             label: "Headphone detection"
-            description: "Reveal the notch when headphones connect."
+            description: "Reveal the notch when headphones or Bluetooth audio connect."
             divider: false
             FormToggle {
-                checked: Settings.values.enableSneakPeek
-                onToggled: (v) => Settings.set("enableSneakPeek", v)
+                checked: Settings.values.enableHeadphoneDetection !== false
+                onToggled: (v) => Settings.set("enableHeadphoneDetection", v)
             }
         }
     }
