@@ -35,7 +35,7 @@ Item {
                 isDay: host.wxDay
                 hourly: host.wxHourly
                 daily: host.wxDaily
-                glassReady: host.glassState === "ready"
+                glassReady: host.glassEnabled && host.glassState === "ready"
                 shaderUrl: "file://" + host.glassShaderOut
                 wallUrl: host.fileUrl(host.wallpaperFor(v.sname))
                 wallVideo: host.liveWallVideo
@@ -63,7 +63,7 @@ Item {
                 fam: host.fontFamily
                 screenX: v.sx; screenY: v.sy
                 weekStart: 0
-                glassReady: host.glassState === "ready"
+                glassReady: host.glassEnabled && host.glassState === "ready"
                 shaderUrl: "file://" + host.glassShaderOut
                 wallUrl: host.fileUrl(host.wallpaperFor(v.sname))
                 wallVideo: host.liveWallVideo
@@ -90,7 +90,7 @@ Item {
                 fam: host.fontFamily
                 boldFam: host.boldFontFamily
                 screenX: v.sx; screenY: v.sy
-                glassReady: host.glassState === "ready"
+                glassReady: host.glassEnabled && host.glassState === "ready"
                 shaderUrl: "file://" + host.glassShaderOut
                 wallUrl: host.fileUrl(host.wallpaperFor(v.sname))
                 wallVideo: host.liveWallVideo
@@ -136,7 +136,7 @@ Item {
                 lyricsState: host.lyricsState
                 lyricsSynced: host.lyricsSynced
                 onLyricsToggled: on => host.lyricsWanted = on
-                glassReady: host.glassState === "ready"
+                glassReady: host.glassEnabled && host.glassState === "ready"
                 shaderUrl: "file://" + host.glassShaderOut
                 wallUrl: host.fileUrl(host.wallpaperFor(v.sname))
                 wallVideo: host.liveWallVideo
@@ -179,12 +179,105 @@ Item {
                 editing: host.editing
             }
         }
+        Component {
+            id: digitalClockVisual
+            DigitalClockWidget {
+                scaleF: host.widgetScale
+                style: wstyle
+                size: wsize
+                mode: wmode
+                fam: host.fontFamily
+                screenX: v.sx; screenY: v.sy
+                glassReady: host.glassEnabled && host.glassState === "ready"
+                shaderUrl: "file://" + host.glassShaderOut
+                wallUrl: host.fileUrl(host.wallpaperFor(v.sname))
+                wallVideo: host.liveWallVideo
+                wallPaused: host.liveWallPaused
+                screenW: v.sw; screenH: v.sh
+                glassOpacity: host.glassOpacity; glassBlur: host.glassBlur; glassLiquid: host.glassLiquid; glassRim: host.glassRim
+                borderTint: host.borderTint; glassGrain: host.glassGrain; darkGlass: host.darkGlass; editing: host.editing
+                onGlassFailed: host.glassState = "failed"
+            }
+        }
+        Component {
+            id: worldClockVisual
+            WorldClockWidget {
+                scaleF: host.widgetScale
+                style: wstyle
+                size: wsize
+                mode: wmode
+                fam: host.fontFamily
+                screenX: v.sx; screenY: v.sy
+                glassReady: host.glassEnabled && host.glassState === "ready"
+                shaderUrl: "file://" + host.glassShaderOut
+                wallUrl: host.fileUrl(host.wallpaperFor(v.sname))
+                wallVideo: host.liveWallVideo
+                wallPaused: host.liveWallPaused
+                screenW: v.sw; screenH: v.sh
+                glassOpacity: host.glassOpacity; glassBlur: host.glassBlur; glassLiquid: host.glassLiquid; glassRim: host.glassRim
+                borderTint: host.borderTint; glassGrain: host.glassGrain; darkGlass: host.darkGlass; editing: host.editing
+                onGlassFailed: host.glassState = "failed"
+            }
+        }
+        Component {
+            id: timerVisual
+            TimerWidget {
+                scaleF: host.widgetScale
+                style: wstyle
+                size: wsize
+                mode: wmode
+                fam: host.fontFamily
+                screenX: v.sx; screenY: v.sy
+                glassReady: host.glassEnabled && host.glassState === "ready"
+                shaderUrl: "file://" + host.glassShaderOut
+                wallUrl: host.fileUrl(host.wallpaperFor(v.sname))
+                wallVideo: host.liveWallVideo
+                wallPaused: host.liveWallPaused
+                screenW: v.sw; screenH: v.sh
+                glassOpacity: host.glassOpacity; glassBlur: host.glassBlur; glassLiquid: host.glassLiquid; glassRim: host.glassRim
+                borderTint: host.borderTint; glassGrain: host.glassGrain; darkGlass: host.darkGlass; editing: host.editing
+                onGlassFailed: host.glassState = "failed"
+            }
+        }
+        Component {
+            id: clock2Visual
+            AnalogClock2Widget {
+                scaleF: host.widgetScale
+                style: wstyle; size: wsize; mode: wmode; fam: host.fontFamily
+                screenX: v.sx; screenY: v.sy
+                glassReady: host.glassEnabled && host.glassState === "ready"; shaderUrl: "file://" + host.glassShaderOut
+                wallUrl: host.fileUrl(host.wallpaperFor(v.sname)); wallVideo: host.liveWallVideo; wallPaused: host.liveWallPaused
+                screenW: v.sw; screenH: v.sh
+                glassOpacity: host.glassOpacity; glassBlur: host.glassBlur; glassLiquid: host.glassLiquid; glassRim: host.glassRim
+                borderTint: host.borderTint; glassGrain: host.glassGrain; darkGlass: host.darkGlass; editing: host.editing
+                onGlassFailed: host.glassState = "failed"
+            }
+        }
+        Component {
+            id: clock3Visual
+            AnalogClock3Widget {
+                scaleF: host.widgetScale
+                style: wstyle; size: wsize; mode: wmode; fam: host.fontFamily
+                screenX: v.sx; screenY: v.sy
+                glassReady: host.glassEnabled && host.glassState === "ready"; shaderUrl: "file://" + host.glassShaderOut
+                wallUrl: host.fileUrl(host.wallpaperFor(v.sname)); wallVideo: host.liveWallVideo; wallPaused: host.liveWallPaused
+                screenW: v.sw; screenH: v.sh
+                glassOpacity: host.glassOpacity; glassBlur: host.glassBlur; glassLiquid: host.glassLiquid; glassRim: host.glassRim
+                borderTint: host.borderTint; glassGrain: host.glassGrain; darkGlass: host.darkGlass; editing: host.editing
+                onGlassFailed: host.glassState = "failed"
+            }
+        }
         Loader {
             id: visual
             anchors.fill: parent
             sourceComponent: wtype === "calendar" ? calendarVisual
                            : (wtype === "clock" ? clockVisual
+                           : (wtype === "clock2" ? clock2Visual
+                           : (wtype === "clock3" ? clock3Visual
+                           : (wtype === "digitalclock" ? digitalClockVisual
+                           : (wtype === "worldclock" ? worldClockVisual
+                           : (wtype === "timer" ? timerVisual
                            : (wtype === "player" ? playerVisual
-                           : (wtype === "image" ? imageVisual : weatherVisual)))
+                           : (wtype === "image" ? imageVisual : weatherVisual))))))))
         }
 }

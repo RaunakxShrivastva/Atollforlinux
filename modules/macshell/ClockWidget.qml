@@ -70,9 +70,9 @@ Item {
 
     property var now: new Date()
 
-    // Update often enough that the second ticks glide smoothly.
+    // Update once per second to avoid 30 FPS idle Canvas redraws.
     Timer {
-        interval: 33
+        interval: 1000
         repeat: true
         running: !w.preview
         onTriggered: w.now = new Date()
