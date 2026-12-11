@@ -69,9 +69,14 @@ Item {
         if (sx > 0.05 && Math.abs(sx - gp.capSx) > 0.001) gp.capSx = sx;
         if (sy > 0.05 && Math.abs(sy - gp.capSy) > 0.001) gp.capSy = sy;
     }
-    FrameAnimation {
-        running: gp.live && gp.visible && gp.backdrop !== null && !gp.hold
-        onTriggered: gp.syncPos()
+    Connections {
+        target: gp
+        enabled: gp.live && gp.visible && gp.backdrop !== null && !gp.hold
+        function onXChanged() { gp.syncPos() }
+        function onYChanged() { gp.syncPos() }
+        function onWidthChanged() { gp.syncPos() }
+        function onHeightChanged() { gp.syncPos() }
+        function onScaleChanged() { gp.syncPos() }
     }
     onVisibleChanged: if (visible) syncPos()
     Component.onCompleted: syncPos()

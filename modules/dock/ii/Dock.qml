@@ -721,7 +721,7 @@ Scope {
 
                             readonly property bool isMacPlatter: (typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "mac")
                             readonly property bool isMattePlatter: (typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "matte")
-                            readonly property bool liquidGlassActive: isMacPlatter && dock.glassHub !== null && (typeof Atoll === "undefined" || Atoll.Settings.dockLiquidGlass) && !dockRoot.isDynamicIsland && !dockRoot.isTransparent && !dockContent.islandsStyle
+                            readonly property bool liquidGlassActive: isMacPlatter && dock.glassHub !== null && dock.glassHub.liquidGlassEnabled && (typeof Atoll === "undefined" || Atoll.Settings.dockLiquidGlass) && !dockRoot.isDynamicIsland && !dockRoot.isTransparent && !dockContent.islandsStyle
 
                             // Real-time MacShell Liquid Glass refraction shader behind the dock platter
                             MacShell.DockLiquidGlass {
@@ -744,6 +744,9 @@ Scope {
                                 if (isMacPlatter) {
                                     var op = (typeof Atoll !== "undefined" && Atoll.Settings.dockGlassOpacity !== undefined) ? Atoll.Settings.dockGlassOpacity : 0.20;
                                     var theme = (typeof Atoll !== "undefined") ? Atoll.Settings.dockColorTheme : "clear";
+                                    if (dock.glassHub && !dock.glassHub.liquidGlassEnabled) {
+                                        return Qt.rgba(0.08, 0.09, 0.12, 0.74);
+                                    }
                                     if (op <= 0.001) return "transparent";
                                     if (theme === "clear") return Qt.rgba(1.0, 1.0, 1.0, op * 0.12);
                                     if (theme === "light") return Qt.rgba(1.0, 1.0, 1.0, op * 0.38);

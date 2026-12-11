@@ -3661,7 +3661,7 @@ Item {
                     else if (actionItemRoot._itemData.actionId === "trash")
                         RyokuUi.Spawn.runApp(["xdg-open", "trash:///"], { label: "trash" });
                     else if (actionItemRoot._itemData.actionId === "overview")
-                        GlobalStates.toggleOverview();
+                        Quickshell.execDetached(["qs", "-p", "/media/NewVolume/Atoll for linux/shell.qml", "ipc", "call", "overview", "toggle"]);
                 }
                 customImageSource: actionItemRoot._itemData.actionId === "trash" ? (Qt.resolvedUrl("assets/icons/" + (Appearance.m3colors.darkmode ? "macos-trash-dark.png" : "macos-trash.png"))) : ""
                 // The overview button's look (Settings → Dock → Overview button).

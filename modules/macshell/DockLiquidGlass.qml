@@ -14,7 +14,7 @@ Item {
     property bool darkMode: true
     property real glassOpacity: 0.30
     property real liquidStrength: 1.0
-    property real blurRadius: 10.0
+    property real blurRadius: 20.0
     property color edgeColor: "#8A9AB5"
 
     readonly property url shaderUrl: Qt.resolvedUrl("dockglass.frag.qsb")
@@ -22,13 +22,13 @@ Item {
     Binding {
         target: root.hub
         property: "dockWantsGeo"
-        value: root.active && root.visible
+        value: root.active && root.visible && (root.hub ? root.hub.liquidGlassEnabled : true)
         when: root.hub !== null
     }
     Binding {
         target: root.hub
         property: "dockWantsWallpaper"
-        value: root.active && root.visible
+        value: root.active && root.visible && (root.hub ? root.hub.liquidGlassEnabled : true)
         when: root.hub !== null
     }
 
@@ -42,7 +42,7 @@ Item {
     // Keep glassBackdrop alive (never tear down ScreencopyViews mid-frame on unhover)
     Loader {
         id: glassBackdrop
-        active: root.hub !== null && root.screen !== null
+        active: root.hub !== null && root.screen !== null && root.hub.liquidGlassEnabled
         sourceComponent: Item {
             id: flatRoot
             width: root.screen ? root.screen.width : 1920
@@ -190,9 +190,14 @@ Item {
                     dockScreenY = winY + p.y;
                 }
             }
-            FrameAnimation {
-                running: root.active && root.visible
-                onTriggered: dg.syncPos()
+            Connections {
+                target: root
+                enabled: root.active && root.visible
+                function onXChanged() { dg.syncPos() }
+                function onYChanged() { dg.syncPos() }
+                function onWidthChanged() { dg.syncPos() }
+                function onHeightChanged() { dg.syncPos() }
+                function onVisibleChanged() { if (root.visible) dg.syncPos() }
             }
             Component.onCompleted: syncPos()
 
@@ -257,8 +262,8 @@ Item {
                 property real thickness: 30 * root.liquidStrength
                 property real dispersion: 0.06 * root.liquidStrength
                 property real magnify: 0.08 * root.liquidStrength
-                property real blurPx: 1.5
-                property real tintMix: root.glassOpacity * 0.35
+                property real blurPx: 2.2
+                property real tintMix: Math.min(0.68, Math.max(0.28, root.glassOpacity * 1.15))
                 property real saturation: 1.25
                 property real dark: root.darkMode ? 1.0 : 0.0
                 property real debug: 0.0
