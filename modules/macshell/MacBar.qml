@@ -85,6 +85,7 @@ Scope {
 
     // shared helpers from shell.qml (window geometry poller, wallpaper lookup)
     property var hub: null
+    signal lockRequested()
     // true while a screen recording / screen share runs: the glass's live window captures sit out (see shell.qml: hub.captureQuiet)
     readonly property bool captureQuiet: hub ? hub.captureQuiet : recording
     // windows opening / closing: the glass's live captures pause (it keeps its last frame; the source stays attached) - see shell.qml: hub.glassHold
@@ -349,6 +350,7 @@ Scope {
     property bool gamingAutoActive: false
     readonly property bool gaming: gamingMode || gamingAutoActive
     property bool ccMigGame: false            // one-time: add the Game Mode tile to an existing Control Center layout
+    property bool ccMigStage: false           // one-time: add the Stage Manager tile to an existing Control Center layout
     property bool barGlass: true              // the bar strip itself is Liquid Glass (needs barStyle "liquid")
     property real barBgOpacity: 0.10          // fill of the separate "macbarbg" layer (0 = layer hidden). Must stay above the layerrule's ignore_alpha (0.05) for Hyprland to blur it
     property bool glassRealtime: false        // live-capture every window all the time; off by default now that popovers refract a screen snapshot       // keep every window capture live all the time (no wallpaper-first delay when a popover opens)
@@ -384,7 +386,7 @@ Scope {
     property string spotWant: "home"          // which Spotlight panel the next request opens: home | clip | emoji | apps
     property int nightTemp: 4000
     // Control Center: ids of the enabled controls, in order (edit with Control Center → Edit Controls)
-    property var ccControls: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "display", "sound"]
+    property var ccControls: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "lock", "display", "sound"]
     // Control Center: where each control sits, "id:col:row" strings (a string list so the settings signature notices changes). Controls
     // without an entry are placed first-fit; once the user edits the layout every control gets an entry, so nothing re-flows by itself.
     property var ccPos: []
@@ -392,6 +394,13 @@ Scope {
     property var ccSizes: []
     property bool ccEditing: false             // Control Center is in "Edit Controls" mode (shows the empty cells and two spare rows)
     property bool ccMigRec: false              // one-time: add the Screen Recording tile to an existing Control Center layout
+    property bool ccMigGlass: false            // one-time: add the Liquid Glass toggle tile to Control Center
+    property bool liquidGlassEnabled: true     // global toggle for all Liquid Glass shaders across Bar, Dock, and Widgets
+    onLiquidGlassEnabledChanged: {
+        barStyle = liquidGlassEnabled ? "liquid" : "blur";
+        barGlass = liquidGlassEnabled;
+        if (hub) hub.liquidGlassEnabled = liquidGlassEnabled;
+    }
     property bool recording: false
     property int recSecs: 0
     property var otherConnections: []
@@ -411,7 +420,7 @@ Scope {
         "barStyle", "barGlass", "glassRim", "glassGrain", "glassLiquid", "glassBlur", "barBgOpacity", "glassRealtime", "liveWallGlass", "glassDebug", "wallpaperPath", "use24h", "language", "showDate",
         "showSeconds", "showBatteryPercent", "showTray", "showSearch",
         "spotlightEnabled", "reduceMotion", "ccEnabled", "notificationsEnabled", "clockAppEnabled", "ccStyle", "barLogoMode", "barCustomLogoPath", "barWidgets", "weekStartsMonday", "terminal", "launcher",
-        "filesCmd", "clipboardCmd", "appUsage", "clipHistory", "clipAutoPaste", "emojiRecent", "screenshotDir", "screenshotDesktop", "screenshotSave", "screenshotClipboard", "screenshotNotify", "nightTemp", "ccControls", "ccPos", "ccSizes", "ccMigRec", "wallpaperDir", "wallpaperFavs", "wallpaperCmd", "wallpaperVideo", "wpRestorePath", "uiSounds", "gamingMode", "gamingAuto", "ccMigGame", "lockArtBackground",
+        "filesCmd", "clipboardCmd", "appUsage", "clipHistory", "clipAutoPaste", "emojiRecent", "screenshotDir", "screenshotDesktop", "screenshotSave", "screenshotClipboard", "screenshotNotify", "nightTemp", "ccControls", "ccPos", "ccSizes", "ccMigRec", "ccMigGlass", "liquidGlassEnabled", "wallpaperDir", "wallpaperFavs", "wallpaperCmd", "wallpaperVideo", "wpRestorePath", "uiSounds", "gamingMode", "gamingAuto", "ccMigGame", "ccMigStage", "lockArtBackground",
         "lockClockStyle", "switcherStyle", "lockClockFont", "lockClockWeight", "lockClockMaterial", "lockClockIntensity", "lockClockTint", "lockClockDate", "autoContrast", "wallpaperAppearance", "wpPairLight", "wpPairDark",
         "notifDnd", "dnd", "nightOn", "keepAwake",
         "kbRepeatRate", "kbRepeatDelay", "mouseSens", "mouseNatural", "tpNatural", "tpTap", "tpDwt", "tpScroll"]
@@ -453,13 +462,16 @@ Scope {
         { id: "focus",      label: I18n.tr("Focus"),         glyph: "moon",       w: 2, h: 1, sizes: ccBtnSizes },
         { id: "nightshift", label: I18n.tr("Night Shift"),   glyph: "nightshift", w: 1, h: 1, sizes: ccBtnSizes },
         { id: "keepawake",  label: I18n.tr("Keep Awake"),    glyph: "coffee",     w: 1, h: 1, sizes: ccBtnSizes },
+        { id: "lock",       label: I18n.tr("Lock Screen"),   glyph: "lock",       w: 1, h: 1, sizes: ccBtnSizes },
+        { id: "stagemanager", label: I18n.tr("Stage Manager"), glyph: "stagemanager", w: 2, h: 1, sizes: ccBtnSizes },
+        { id: "liquidglass", label: I18n.tr("Liquid Glass"), glyph: "liquidglass", w: 2, h: 1, sizes: ccBtnSizes },
         { id: "gaming",     label: I18n.tr("Game Mode"),     glyph: "gamepad",    w: 2, h: 1, sizes: ccBtnSizes },
         { id: "record",     label: I18n.tr("Screen Recording"), glyph: "record",  w: 2, h: 1, sizes: ccBtnSizes },
         { id: "nowplaying", label: I18n.tr("Now Playing"),   glyph: "note",       w: 2, h: 2, sizes: [[2, 2], [4, 1], [4, 2]] },
         { id: "display",    label: I18n.tr("Display"),       glyph: "sun",        w: 4, h: 1, sizes: [[4, 1]] },
         { id: "sound",      label: I18n.tr("Sound"),         glyph: "speaker",    w: 4, h: 1, sizes: [[4, 1]] }
     ]
-    readonly property var ccDefault: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "display", "sound"]
+    readonly property var ccDefault: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "lock", "stagemanager", "liquidglass", "display", "sound"]
     // the control's definition with the size picked for it (the default when none is saved, or when the saved one isn't allowed any more)
     function ccDef(id) {
         for (var i = 0; i < ccCatalog.length; i++) {
@@ -972,6 +984,17 @@ Scope {
                 rrect(2, 4.6, 14, 9.6, 2.2); ctx.stroke();
                 circ(9, 9.4, 2.7); ctx.stroke();
                 line(6.8, 3, 11.2, 3);
+            } else if (k === "stagemanager") {
+                // macOS Stage Manager icon: 3 stacked mini cards on left + main window on right
+                rrect(6.5, 3.2, 9.5, 11.6, 2.0); ctx.stroke();
+                rrect(2.0, 4.0, 2.6, 2.6, 0.8); ctx.fill();
+                rrect(2.0, 7.7, 2.6, 2.6, 0.8); ctx.fill();
+                rrect(2.0, 11.4, 2.6, 2.6, 0.8); ctx.fill();
+            } else if (k === "liquidglass") {
+                // Overlapping translucent glass droplet / dual circles
+                circ(7.2, 9.2, 4.5); ctx.stroke();
+                circ(11.0, 8.8, 4.2); ctx.stroke();
+                line(4.8, 6.2, 6.4, 4.8);
             } else if (k === "gamepad") {
                 // game controller: rounded body, d-pad, two buttons
                 ctx.beginPath();
@@ -4225,16 +4248,29 @@ Scope {
                 var cg = root.ccControls.slice();
                 if (cg.indexOf("gaming") < 0) { var ri = cg.indexOf("record"); cg.splice(ri >= 0 ? ri + 1 : cg.length, 0, "gaming"); root.ccControls = cg; }
             }
+            if (!root.ccMigStage) {
+                root.ccMigStage = true;
+                var cs = root.ccControls.slice();
+                if (cs.indexOf("stagemanager") < 0) { var li = cs.indexOf("lock"); cs.splice(li >= 0 ? li + 1 : cs.length, 0, "stagemanager"); root.ccControls = cs; }
+            }
             if (!root.ccMigRec) {
                 root.ccMigRec = true;
                 var cl = root.ccControls.slice();
                 if (cl.indexOf("record") < 0) { var fi = cl.indexOf("focus"); cl.splice(fi >= 0 ? fi + 1 : cl.length, 0, "record"); root.ccControls = cl; }
             }
+            if (!root.ccMigGlass) {
+                root.ccMigGlass = true;
+                var cgl = root.ccControls.slice();
+                if (cgl.indexOf("liquidglass") < 0) { var si = cgl.indexOf("stagemanager"); cgl.splice(si >= 0 ? si + 1 : cgl.length, 0, "liquidglass"); root.ccControls = cgl; }
+            }
+            if (root.hub) root.hub.liquidGlassEnabled = root.liquidGlassEnabled;
+            root.barStyle = root.liquidGlassEnabled ? "liquid" : "blur";
+            root.barGlass = root.liquidGlassEnabled;
             root.settingsReady = true;
             inputApplyT.restart();
             if (root.barStyle === "liquid") root.startGlass();
         }
-        onLoadFailed: { root.ccMigRec = true; root.settingsReady = true; if (root.barStyle === "liquid") root.startGlass(); }
+        onLoadFailed: { root.ccMigRec = true; root.ccMigGlass = true; root.settingsReady = true; if (root.barStyle === "liquid") root.startGlass(); }
     }
 
     // ═════════════ LIQUID GLASS BACKEND (same pipeline as macdock) ═════════════
@@ -4372,6 +4408,8 @@ Scope {
     property bool barAnyGlassShown: false
     onBarEnabledChanged: { if (!barEnabled) popCount = 0; clipStart(); }
     Binding { target: root.hub; property: "barWantsGeo"; value: root.liquidActive && root.barAnyGlassShown }
+    onBarAnyGlassShownChanged: if (barAnyGlassShown && root.liquidActive && root.hub) root.hub.kickGeo()
+    onLiquidActiveChanged: if (liquidActive && root.hub) root.hub.kickGeo()
     // window captures are admitted by the shared gate in shell.qml (hub.tlFor): 0.2 s after a window appears, one every 110 ms
 
     Component.onCompleted: {
@@ -5251,7 +5289,7 @@ Scope {
                 }
                 // bounding box of all glass that is on screen right now (popovers, notification popups) + a refraction margin
                 readonly property rect glassRect: {
-                    var items = [menuPop, cc, cal, wifiPop, btPop, trayPop, notifPop, toastArea, volPop, kbPop], x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, any = false;
+                    var items = [barGlassStrip, menuPop, cc, cal, wifiPop, btPop, trayPop, notifPop, widgetsPop, toastArea, volPop, kbPop], x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, any = false;
                     for (var i = 0; i < items.length; i++) {
                         var it = items[i];
                         if (!it.visible) continue;
@@ -5261,7 +5299,7 @@ Scope {
                     return any ? Qt.rect(x0 - 64, y0 - 64, x1 - x0 + 128, y1 - y0 + 128) : Qt.rect(0, 0, 0, 0);
                 }
                 readonly property bool isMenu: ["apple", "app", "file", "edit", "view", "window", "help"].indexOf(pop) >= 0
-                readonly property bool anyVisible: menuPop.visible || cc.visible || cal.visible || wifiPop.visible || btPop.visible || trayPop.visible || notifPop.visible || toastArea.visible || volPop.visible || kbPop.visible
+                readonly property bool anyVisible: menuPop.visible || cc.visible || cal.visible || wifiPop.visible || btPop.visible || trayPop.visible || notifPop.visible || widgetsPop.visible || toastArea.visible || volPop.visible || kbPop.visible
                 onAnyVisibleChanged: root.popCount += (anyVisible ? 1 : -1)
                 onPopChanged: {
                     if (pop !== "" && pop !== "spot") toneT.restart();
@@ -5423,7 +5461,7 @@ Scope {
                     // once into `flat` and drawn over an opaque base, so the glass always receives alpha 1.
                     Item {
                         id: flatRoot
-                        opacity: 0
+                        opacity: 1
                         property alias hostShown: bd.hostShown
                         property alias region: bd.region
                         // false = nothing is drawing the glass right now (no menu open, no glass bar, no volume popup): the flattened copy below then
@@ -5448,9 +5486,9 @@ Scope {
                         ShaderEffectSource { x: 0; y: flatRoot.height; width: flatRoot.width; height: 160; sourceItem: flatSrc; sourceRect: Qt.rect(0, flatRoot.height - 160, flatRoot.width, 160); textureMirroring: ShaderEffectSource.MirrorVertically; live: bd.hostShown && flatRoot.needed; hideSource: false }
                     Item {
                         id: bd
-                        // never drawn on screen: only captured by the glass (a ShaderEffectSource ignores its source's own
-                        // opacity). Without this, window captures (e.g. Spotify's player) showed through the panel mid-animation.
-                        opacity: 0
+                        // Hidden from screen by ShaderEffectSource { hideSource: true } on glassBackdrop.item,
+                        // while keeping opacity: 1 so Qt 6 SceneGraph renders full alpha=1 backdrop textures.
+                        opacity: 1
                         property bool hostShown: true      // false while the window hosting this backdrop is hidden (set by its Loader)
                         property rect region: Qt.rect(0, 0, 0, 0)      // the glass that is on screen right now (set by its Loader); windows behind it stay live while recording
                         x: 0; y: 0
@@ -5677,6 +5715,12 @@ Scope {
                         Connections {
                             target: root
                             function onBarRelayout() { bd.sync(); bd.recapture(); }
+                            function onBarAnyGlassShownChanged() { if (root.barAnyGlassShown) { bd.sync(); bd.recapture(); } }
+                            function onLiquidActiveChanged() { if (root.liquidActive) { bd.sync(); bd.recapture(); } }
+                        }
+                        Connections {
+                            target: ui
+                            function onPopChanged() { if (ui.pop !== "") { bd.sync(); bd.recapture(); } }
                         }
                         function sync() {
                             var mon = null, i;
@@ -5684,13 +5728,13 @@ Scope {
                                 if (root.monData[i].name === win.modelData.name) mon = root.monData[i];
                             if (!mon) return;
                             var ws = [mon.activeWorkspace ? mon.activeWorkspace.id : -999];
-                            if (mon.specialWorkspace && mon.specialWorkspace.id !== 0) ws.push(mon.specialWorkspace.id);
+                            if (mon.specialWorkspace && mon.specialWorkspace.id !== undefined && mon.specialWorkspace.id !== 0) ws.push(mon.specialWorkspace.id);
                             var zoneBottom = bd.height;
                             var want = {};
                             var cs = root.glassClients;
                             for (var c = 0; c < cs.length; c++) {
                                 var cl = cs[c];
-                                if (!cl.mapped || cl.hidden || cl.monitor !== mon.id || ws.indexOf(cl.workspace.id) < 0) continue;
+                                if (!cl.mapped || cl.hidden || cl.monitor !== mon.id || !cl.workspace || cl.workspace.id === undefined || ws.indexOf(cl.workspace.id) < 0) continue;
                                 var x = cl.at[0] - mon.x, y = cl.at[1] - mon.y, w = cl.size[0], h = cl.size[1];
                                 if (x + w <= 0 || x >= bd.width || y + h <= 0 || y >= zoneBottom) continue;
                                 var z = cl.floating ? 100 - Math.min(cl.focusHistoryID, 90) : 0;
@@ -5742,10 +5786,11 @@ Scope {
                     dark: !root.barTextDark
                     bx: 0; by: 0
                     cornerR: 0
-                    tint: root.glassOpacity * 0.6
-                    thickness: 16
-                    strength: 0.9 * root.glassLiquid
-                    rim: root.glassRim
+                    magnifyMul: 0
+                    tint: root.glassOpacity * 0.65
+                    thickness: 8
+                    strength: 0.45
+                    rim: 0
                     grain: root.glassGrain
                     blur: root.glassBlur
                     debug: root.glassDebug
@@ -6091,6 +6136,39 @@ Scope {
                                 }
                             }
                             MouseArea { anchors.fill: parent; onClicked: ui.openPop("cc", 0) }
+                        }
+                        // dedicated Widgets panel button
+                        Item {
+                            id: widgetsBtn
+                            width: 28; height: 28
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: parent.width - 2; height: parent.height - 6; radius: 6
+                                color: ui.pop === "widgets" ? bpal.hover : "transparent"
+                            }
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: 15; height: 15
+                                property color ink: bpal.fg
+                                onInkChanged: requestPaint()
+                                onPaint: {
+                                    var c = getContext("2d"); c.reset();
+                                    var s = width / 16; c.scale(s, s);
+                                    c.strokeStyle = ink; c.lineWidth = 1.5; c.lineJoin = "round";
+                                    function box(x, y, w, h) {
+                                        c.beginPath(); c.roundedRect(x, y, w, h, 1.6, 1.6); c.stroke();
+                                    }
+                                    box(1.5, 1.5, 5.4, 5.4);
+                                    box(9.1, 1.5, 5.4, 5.4);
+                                    box(1.5, 9.1, 5.4, 5.4);
+                                    box(9.1, 9.1, 5.4, 5.4);
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ui.openPop("widgets", widgetsBtn.mapToItem(ui, 0, 0).x)
+                            }
                         }
                         // notification system (bell)
                         Item {
@@ -6892,6 +6970,220 @@ Scope {
                         }
                     }
                     }
+                    }
+                }
+
+                // ═════════ Dedicated Widgets Panel (reference image style: live previews + Add + Edit) ═════════
+                Item {
+                    id: widgetsPop
+                    z: 10
+                    width: 356
+                    height: Math.min(ui.height - root.barH - 104, 710)
+                    x: Math.max(8, ui.width - width - 10)
+                    y: root.barH + 8
+                    readonly property bool opening: ui.pop === "widgets"
+                    property real openT: opening ? 1 : 0
+                    Behavior on openT {
+                        NumberAnimation {
+                            duration: widgetsPop.opening ? 420 : 180
+                            easing.type: widgetsPop.opening ? Easing.OutBack : Easing.OutCubic
+                            easing.overshoot: 1.05
+                        }
+                    }
+                    opacity: Math.max(0, Math.min(1, openT * 1.8))
+                    scale: 0.94 + 0.06 * openT
+                    transformOrigin: Item.TopRight
+                    visible: opacity > 0.01
+
+                    Connections {
+                        target: (root.hub && root.hub.widgets) ? root.hub.widgets : null
+                        function onGalleryRequested() { ui.openPop("widgets", widgetsBtn.mapToItem(ui, 0, 0).x); }
+                    }
+
+                    PopGlassCtx { id: widgetsPopGlass; pop: widgetsPop; frame: ui; source: ui.glassSrc; fullW: widgetsPop.width; fullH: widgetsPop.height }
+                    GGlass {
+                        anchors.fill: parent
+                        gx: widgetsPopGlass.ctx
+                        cornerR: 28
+                        thickness: 24
+                        shadowAmt: 0.45
+                    }
+                    MenuBorder {
+                        z: 2
+                        anchors.fill: parent
+                        cornerR: 28
+                        dark: widgetsPopGlass.ctx.dark
+                        tint: widgetsPopGlass.ctx.borderTint
+                        amount: 1
+                    }
+                    MouseArea { anchors.fill: parent }
+
+                    readonly property var wHost: root.hub ? root.hub.widgets : null
+
+                    // Header: "Widgets" + Edit/Done pill + circular × close button
+                    Item {
+                        id: wHdr
+                        x: 20; y: 16
+                        width: parent.width - 40
+                        height: 34
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: I18n.tr("Widgets")
+                            color: pal.fg
+                            font.family: root.fontForWeight(Font.DemiBold, root.boldFontFamily)
+                            font.pixelSize: 22; font.weight: Font.DemiBold
+                        }
+
+                        Row {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
+
+                            // Edit / Done toggle for desktop widgets
+                            Rectangle {
+                                visible: widgetsPop.wHost !== null
+                                width: wEditTxt.implicitWidth + 22
+                                height: 28; radius: 14
+                                color: (widgetsPop.wHost && widgetsPop.wHost.editing) ? Qt.rgba(0.04, 0.52, 1.0, 0.85)
+                                     : (wEditMa.containsMouse ? pal.btnHover : pal.btnOff)
+                                border.width: 1; border.color: Qt.rgba(pal.tileBorder.r, pal.tileBorder.g, pal.tileBorder.b, 0.35)
+                                Text {
+                                    id: wEditTxt
+                                    anchors.centerIn: parent
+                                    text: (widgetsPop.wHost && widgetsPop.wHost.editing) ? I18n.tr("Done") : I18n.tr("Edit")
+                                    color: (widgetsPop.wHost && widgetsPop.wHost.editing) ? "white" : pal.fg
+                                    font.family: root.fontForWeight(Font.DemiBold, root.boldFontFamily)
+                                    font.pixelSize: 12; font.weight: Font.DemiBold
+                                }
+                                MouseArea {
+                                    id: wEditMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (widgetsPop.wHost) widgetsPop.wHost.editing = !widgetsPop.wHost.editing
+                                }
+                            }
+
+                            // Circular Close (×) button
+                            Rectangle {
+                                width: 30; height: 30; radius: 15
+                                color: wCloseMa.containsMouse ? pal.btnHover : pal.btnOff
+                                border.width: 1; border.color: Qt.rgba(pal.tileBorder.r, pal.tileBorder.g, pal.tileBorder.b, 0.35)
+                                Glyph {
+                                    anchors.centerIn: parent
+                                    width: 12; height: 12
+                                    kind: "close"; color: pal.fg
+                                }
+                                MouseArea {
+                                    id: wCloseMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ui.pop = ""
+                                }
+                            }
+                        }
+                    }
+
+                    // Scrollable Widget Gallery List
+                    Flickable {
+                        x: 18; y: 62
+                        width: parent.width - 36
+                        height: parent.height - 78
+                        contentHeight: wListCol.implicitHeight + 12
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        Column {
+                            id: wListCol
+                            width: parent.width
+                            spacing: 18
+
+                            Repeater {
+                                model: [
+                                    { type: "calendar",     title: "Calendar",      size: "small",  w: 164, h: 164 },
+                                    { type: "weather",      title: "Weather",       size: "small",  w: 164, h: 164 },
+                                    { type: "clock",        title: "Analog Clock",  size: "small",  w: 164, h: 164 },
+                                    { type: "clock2",       title: "Analog Dial",   size: "small",  w: 164, h: 164 },
+                                    { type: "clock3",       title: "Classic Clock", size: "small",  w: 164, h: 164 },
+                                    { type: "digitalclock", title: "Digital Clock", size: "small",  w: 164, h: 164 },
+                                    { type: "worldclock",   title: "City Digital",  size: "medium", w: 320, h: 150 },
+                                    { type: "timer",        title: "Timer",         size: "medium", w: 320, h: 154 },
+                                    { type: "player",       title: "Music",         size: "medium", w: 320, h: 150 },
+                                    { type: "image",        title: "Photos",        size: "medium", w: 320, h: 154 }
+                                ]
+                                delegate: Column {
+                                    id: wSec
+                                    required property var modelData
+                                    width: wListCol.width
+                                    spacing: 10
+
+                                    // Section Header: Title on left + "Add" pill on right
+                                    Item {
+                                        width: parent.width
+                                        height: 26
+                                        Text {
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: I18n.tr(wSec.modelData.title)
+                                            color: pal.fg
+                                            font.family: root.fontForWeight(Font.Medium, root.boldFontFamily)
+                                            font.pixelSize: 15; font.weight: Font.Medium
+                                        }
+                                        Rectangle {
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: addTxt.implicitWidth + 24
+                                            height: 24; radius: 12
+                                            color: addMa.containsMouse ? pal.btnHover : pal.btnOff
+                                            border.width: 1; border.color: Qt.rgba(pal.tileBorder.r, pal.tileBorder.g, pal.tileBorder.b, 0.35)
+                                            Text {
+                                                id: addTxt
+                                                anchors.centerIn: parent
+                                                text: I18n.tr("Add")
+                                                color: pal.fg
+                                                font.family: root.fontForWeight(Font.Medium, root.boldFontFamily)
+                                                font.pixelSize: 12; font.weight: Font.Medium
+                                            }
+                                            MouseArea {
+                                                id: addMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    if (!widgetsPop.wHost) return;
+                                                    widgetsPop.wHost.addWidget(wSec.modelData.type, "liquid", wSec.modelData.size, "");
+                                                    widgetsPop.wHost.editing = true;
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Live Widget Preview (centered like reference image)
+                                    Item {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: wSec.modelData.w
+                                        height: wSec.modelData.h
+                                        Loader {
+                                            anchors.fill: parent
+                                            active: widgetsPop.visible && widgetsPop.wHost !== null
+                                            sourceComponent: WidgetVisual {
+                                                host: widgetsPop.wHost
+                                                wtype: wSec.modelData.type
+                                                wstyle: (wSec.modelData.type === "weather" || wSec.modelData.type === "calendar") ? "normal" : "liquid"
+                                                wsize: wSec.modelData.size
+                                                wmode: wSec.modelData.type === "calendar" ? "light" : "dark"
+                                                wsrc: ""
+                                                sx: 0; sy: 0
+                                                sname: ""; sw: 1920; sh: 1080
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -8015,7 +8307,7 @@ Scope {
                     id: cc
                     z: 10
                     width: 300
-                    height: ui.ccPage === "" ? ccCol.height : (ui.ccPage === "wifi" ? ccWifiPage.height : ccBtPage.height)
+                    height: ui.ccPage === "" ? ccCol.height : (ui.ccPage === "wifi" ? ccWifiPage.height : (ui.ccPage === "bt" ? ccBtPage.height : (ui.ccPage === "stagemanager" ? ccStagePage.height : ccMediaPage.height)))
                     x: Math.max(8, ui.width - width - 10)
                     y: root.barH + 8
                     // opening (ColorOS 17): the panel springs out from the Control Center button, overshoots a little and
@@ -8086,7 +8378,7 @@ Scope {
                     }
                     function refreshGlass() { cc.glassFlip = false; ccRefresh.flip = true; ccRefresh.restart(); }   // bar resized: full re-attach
                     function softRefresh() { if (!ccRefresh.flip) ccRefresh.restart(); }                              // panel moved / resized: refresh in place
-                    Connections { target: root; function onBarHeightChanged() { cc.refreshGlass(); } function onBarPopupScaleChanged() { cc.refreshGlass(); } }
+                    Connections { target: root; function onBarHeightChanged() { cc.refreshGlass(); } function onBarPopupScaleChanged() { cc.refreshGlass(); } function onLiquidActiveChanged() { if (root.liquidActive) cc.refreshGlass(); } }
                     onWidthChanged: softRefresh()
                     onHeightChanged: softRefresh()
                     onXChanged: softRefresh()
@@ -8167,6 +8459,9 @@ Scope {
                         case "focus": return cFocus;
                         case "nightshift": return cNight;
                         case "keepawake": return cAwake;
+                        case "lock": return cLock;
+                        case "stagemanager": return cStageManager;
+                        case "liquidglass": return cLiquidGlass;
                         case "darkmode": return cDark;
                         case "nowplaying": return cNowPlaying;
                         case "display": return cDisplay;
@@ -8273,6 +8568,46 @@ Scope {
                         }
                     }
                     Component {
+                        id: cLock
+                        CCButton {
+                            t: ccPal; gx: ccg
+                            on: false
+                            kind: "lock"
+                            title: I18n.tr("Lock Screen")
+                            subtitle: I18n.tr("Lock")
+                            onClicked: {
+                                ui.pop = "";
+                                root.lockRequested();
+                            }
+                        }
+                    }
+                    Component {
+                        id: cStageManager
+                        CCButton {
+                            t: ccPal; gx: ccg
+                            on: root.hub ? root.hub.stageManagerOn : false
+                            kind: "stagemanager"
+                            hasArrow: true
+                            title: I18n.tr("Stage Manager")
+                            subtitle: (root.hub && root.hub.stageManagerOn) ? I18n.tr("On") : I18n.tr("Off")
+                            onClicked: {
+                                if (root.hub) root.hub.stageManagerOn = !root.hub.stageManagerOn;
+                            }
+                            onArrowClicked: ui.ccPage = "stagemanager"
+                        }
+                    }
+                    Component {
+                        id: cLiquidGlass
+                        CCButton {
+                            t: ccPal; gx: ccg
+                            on: root.liquidGlassEnabled
+                            kind: "liquidglass"
+                            title: I18n.tr("Liquid Glass")
+                            subtitle: root.liquidGlassEnabled ? I18n.tr("On") : I18n.tr("Off")
+                            onClicked: root.liquidGlassEnabled = !root.liquidGlassEnabled
+                        }
+                    }
+                    Component {
                         id: cDark
                         CCButton {
                             t: ccPal; gx: ccg
@@ -8301,6 +8636,12 @@ Scope {
                             }
                             readonly property bool hasLen: !!pl && pl.lengthSupported && pl.positionSupported && pl.length > 0
                             readonly property real frac: hasLen ? Math.max(0, Math.min(1, pl.position / pl.length)) : 0
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !root.ccEditing
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: ui.ccPage = "media"
+                            }
                             // the position is not pushed by the player: ask for it twice a second while it plays and the wide player is on screen
                             Timer {
                                 interval: 500; repeat: true
@@ -8542,6 +8883,464 @@ Scope {
                             width: parent.width - 24
                             sourceComponent: wifiContent
                             onLoaded: { item.pp = ccPal; item.showBack = true; item.back.connect(function () { ui.ccPage = ""; }); }
+                        }
+                    }
+
+                    // Expanded Now Playing sub-page (macOS Control Center style)
+                    Item {
+                        id: ccMediaPage
+                        readonly property bool shown: ui.ccPage === "media"
+                        readonly property var pl: root.player
+                        readonly property bool hasLen: !!pl && pl.lengthSupported && pl.positionSupported && pl.length > 0
+                        readonly property real frac: hasLen ? Math.max(0, Math.min(1, pl.position / pl.length)) : 0
+                        function fmt(sec) {
+                            var v = Math.max(0, Math.round(sec)), m = Math.floor(v / 60), r = v % 60;
+                            return m + ":" + (r < 10 ? "0" : "") + r;
+                        }
+                        Timer {
+                            interval: 500; repeat: true; triggeredOnStart: true
+                            running: ccMediaPage.shown && !!ccMediaPage.pl && ccMediaPage.pl.isPlaying && ui.pop === "cc"
+                            onTriggered: { try { ccMediaPage.pl.positionChanged(); } catch (e) { } }
+                        }
+
+                        width: parent.width
+                        height: mediaPageCol.implicitHeight + 32
+                        opacity: shown ? 1 : 0
+                        visible: opacity > 0.01
+                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        GGlass { visible: root.ccStyle !== "macos"; anchors.fill: parent; gx: ccg; cornerR: 26; thickness: 22; shadowAmt: 0.45 }
+                        CornerBorder { visible: root.ccStyle !== "macos"; z: 2; anchors.fill: parent; cornerR: 26; dark: ccg.dark; tint: ccg.borderTint; amount: ccg.borderAmount; lineW: 0.8 }
+                        MouseArea { anchors.fill: parent }
+
+                        Column {
+                            id: mediaPageCol
+                            x: 16; y: 16
+                            width: parent.width - 32
+                            spacing: 12
+
+                            // Big Album Art + Top-Left Back Pill
+                            Rectangle {
+                                id: bigArtBox
+                                width: parent.width
+                                height: parent.width
+                                radius: 18
+                                color: ccPal.btnOff
+
+                                Glyph {
+                                    visible: bigArtImg.status !== Image.Ready
+                                    anchors.centerIn: parent
+                                    width: 64; height: 64
+                                    kind: "note"; color: ccPal.fg2
+                                }
+                                Item {
+                                    id: bigArtMask
+                                    anchors.fill: parent; visible: false
+                                    layer.enabled: true; layer.smooth: true
+                                    Rectangle { anchors.fill: parent; radius: bigArtBox.radius; color: "black" }
+                                }
+                                Image {
+                                    id: bigArtImg
+                                    anchors.fill: parent
+                                    source: ccMediaPage.pl && ccMediaPage.pl.trackArtUrl ? ccMediaPage.pl.trackArtUrl : ""
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true; smooth: true
+                                    layer.enabled: true; layer.smooth: true
+                                    layer.effect: MultiEffect {
+                                        maskEnabled: true
+                                        maskSource: bigArtMask
+                                        maskThresholdMin: 0.5
+                                        maskSpreadAtMin: 1.0
+                                    }
+                                }
+                                Rectangle {
+                                    anchors.fill: parent; radius: bigArtBox.radius; color: "transparent"
+                                    border.width: 1; border.color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10)
+                                }
+
+                                // Floating Back Button
+                                Rectangle {
+                                    x: 10; y: 10
+                                    width: 30; height: 30; radius: 15
+                                    color: mediaBackMa.containsMouse ? Qt.rgba(0, 0, 0, 0.62) : Qt.rgba(0, 0, 0, 0.44)
+                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.18)
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Glyph {
+                                        anchors.centerIn: parent
+                                        width: 14; height: 14
+                                        kind: "back"; color: "white"
+                                    }
+                                    MouseArea {
+                                        id: mediaBackMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: ui.ccPage = ""
+                                    }
+                                }
+                            }
+
+                            // Title + Artist
+                            Column {
+                                width: parent.width
+                                spacing: 2
+                                Text {
+                                    width: parent.width; elide: Text.ElideRight
+                                    text: ccMediaPage.pl && ccMediaPage.pl.trackTitle ? ccMediaPage.pl.trackTitle : I18n.tr("Not Playing")
+                                    color: ccMediaPage.pl ? ccPal.fg : ccPal.fg2
+                                    font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                    font.pixelSize: 15; font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    visible: !!ccMediaPage.pl && (ccMediaPage.pl.trackArtist || "") !== ""
+                                    width: parent.width; elide: Text.ElideRight
+                                    text: ccMediaPage.pl && ccMediaPage.pl.trackArtist ? ccMediaPage.pl.trackArtist : ""
+                                    color: ccPal.fg2
+                                    font.family: Fonts.forWeight(Font.Medium, root.boldFontFamily)
+                                    font.pixelSize: 13; font.weight: Font.Medium
+                                }
+                            }
+
+                            // Scrubber + Elapsed / Remaining
+                            Item {
+                                width: parent.width
+                                height: 28
+                                Rectangle {
+                                    y: 4; width: parent.width; height: 5; radius: 2.5
+                                    color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.16)
+                                    Rectangle {
+                                        width: parent.width * ccMediaPage.frac; height: parent.height; radius: parent.radius
+                                        color: ccPal.fg
+                                        opacity: ccMediaPage.hasLen ? 0.90 : 0
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.left: parent.left; anchors.right: parent.right
+                                    y: 0; height: 16
+                                    enabled: ccMediaPage.hasLen && ccMediaPage.pl.canSeek
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: mouse => { ccMediaPage.pl.position = Math.max(0, Math.min(1, mouse.x / width)) * ccMediaPage.pl.length; }
+                                }
+                                Text {
+                                    y: 13
+                                    text: ccMediaPage.hasLen ? ccMediaPage.fmt(ccMediaPage.pl.position) : "-:--"
+                                    color: ccPal.fg2; font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily); font.pixelSize: 11; font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    y: 13; anchors.right: parent.right
+                                    text: ccMediaPage.hasLen ? "-" + ccMediaPage.fmt(Math.max(0, ccMediaPage.pl.length - ccMediaPage.pl.position)) : "--:--"
+                                    color: ccPal.fg2; font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily); font.pixelSize: 11; font.weight: Font.DemiBold
+                                }
+                            }
+
+                            // Transport Controls
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 26
+                                opacity: ccMediaPage.pl ? 1 : 0.4
+                                Repeater {
+                                    model: ["prev", "play", "next"]
+                                    delegate: Item {
+                                        id: mBtn
+                                        required property string modelData
+                                        width: 38; height: 34
+                                        Glyph {
+                                            anchors.centerIn: parent
+                                            width: mBtn.modelData === "play" ? 30 : 26
+                                            height: width
+                                            kind: mBtn.modelData === "play" ? (ccMediaPage.pl && ccMediaPage.pl.isPlaying ? "pause" : "play") : mBtn.modelData
+                                            color: ccPal.fg
+                                            scale: mMa.pressed ? 0.86 : 1
+                                            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2.8 } }
+                                        }
+                                        MouseArea {
+                                            id: mMa
+                                            anchors.fill: parent
+                                            enabled: !!ccMediaPage.pl
+                                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            onClicked: {
+                                                if (mBtn.modelData === "prev") ccMediaPage.pl.previous();
+                                                else if (mBtn.modelData === "next") ccMediaPage.pl.next();
+                                                else ccMediaPage.pl.togglePlaying();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Volume Slider
+                            HoverHandler { id: mediaVolHov }
+                            CCSlider {
+                                tileHover: mediaVolHov.hovered
+                                t: ccPal
+                                gx: ccg; glassMul: root.ccStyle === "macos" ? 3 : 1
+                                width: parent.width
+                                value: root.muted ? 0 : root.volume
+                                leftKind: "speaker"; leftLevel: 1
+                                rightKind: "speaker"; rightLevel: 3
+                                onMoved: v => root.setVolume(v)
+                            }
+
+                            // Bottom Audio Output Device Pill
+                            Rectangle {
+                                id: outPill
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: Math.min(parent.width, outRow.implicitWidth + 24)
+                                height: 28; radius: 14
+                                color: outMa.containsMouse ? (ccPal.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.12))
+                                                           : (ccPal.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06))
+                                border.width: 1; border.color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
+                                Behavior on color { ColorAnimation { duration: 140 } }
+
+                                Row {
+                                    id: outRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Glyph {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 13; height: 13
+                                        kind: "airplay"; color: ccPal.fg
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.min(mediaPageCol.width - 44, implicitWidth)
+                                        elide: Text.ElideRight
+                                        text: (root.sink && (root.sink.description || root.sink.nickname || root.sink.name)) || I18n.tr("System Audio")
+                                        color: ccPal.fg
+                                        font.family: Fonts.forWeight(Font.Medium, root.boldFontFamily)
+                                        font.pixelSize: 12; font.weight: Font.Medium
+                                    }
+                                }
+                                MouseArea {
+                                    id: outMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ui.openPop("vol", outPill.mapToItem(ui, 0, 0).x + outPill.width / 2)
+                                }
+                            }
+                        }
+                    }
+
+                    // Stage Manager customization & Split View sub-page
+                    Item {
+                        id: ccStagePage
+                        readonly property bool shown: ui.ccPage === "stagemanager"
+                        width: parent.width
+                        height: stageCol.height + 28
+                        opacity: shown ? 1 : 0
+                        visible: opacity > 0.01
+                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        GGlass { visible: root.ccStyle !== "macos"; anchors.fill: parent; gx: ccg; cornerR: 26; thickness: 22; shadowAmt: 0.45 }
+                        CornerBorder { visible: root.ccStyle !== "macos"; z: 2; anchors.fill: parent; cornerR: 26; dark: ccg.dark; tint: ccg.borderTint; amount: ccg.borderAmount; lineW: 0.8 }
+                        MouseArea { anchors.fill: parent }
+
+                        Column {
+                            id: stageCol
+                            x: 14; y: 14
+                            width: parent.width - 28
+                            spacing: 12
+
+                            // Header: Back + Title + On/Off Pill
+                            Row {
+                                width: parent.width
+                                height: 30
+                                spacing: 8
+
+                                Rectangle {
+                                    width: 28; height: 28; radius: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: smBackMa.containsMouse ? ccPal.btnHover : ccPal.tile
+                                    border.width: 0.5; border.color: ccPal.tileBorder
+                                    Glyph { anchors.centerIn: parent; width: 14; height: 14; kind: "back"; color: ccPal.fg }
+                                    MouseArea {
+                                        id: smBackMa
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: ui.ccPage = ""
+                                    }
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - 96
+                                    text: I18n.tr("Stage Manager")
+                                    color: ccPal.fg
+                                    font.family: ccPal.fam; font.pixelSize: 14; font.weight: Font.DemiBold
+                                }
+
+                                Rectangle {
+                                    width: 52; height: 26; radius: 13
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    readonly property bool isOn: root.hub ? root.hub.stageManagerOn : false
+                                    color: isOn ? ccPal.accent : ccPal.btnOff
+                                    border.width: 0.5; border.color: ccPal.tileBorder
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: parent.isOn ? I18n.tr("On") : I18n.tr("Off")
+                                        color: parent.isOn ? "#FFFFFF" : ccPal.fg
+                                        font.family: ccPal.fam; font.pixelSize: 11; font.weight: Font.DemiBold
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { if (root.hub) root.hub.stageManagerOn = !root.hub.stageManagerOn; }
+                                    }
+                                }
+                            }
+
+                            // Position Picker (Left / Right / Top / Bottom)
+                            Column {
+                                width: parent.width
+                                spacing: 6
+                                Text {
+                                    text: I18n.tr("Position")
+                                    color: ccPal.fg2
+                                    font.family: ccPal.fam; font.pixelSize: 11; font.weight: Font.Medium
+                                }
+                                Row {
+                                    width: parent.width
+                                    spacing: 6
+                                    Repeater {
+                                        model: [
+                                            { id: "left",   label: I18n.tr("Left") },
+                                            { id: "right",  label: I18n.tr("Right") },
+                                            { id: "top",    label: I18n.tr("Top") },
+                                            { id: "bottom", label: I18n.tr("Bottom") }
+                                        ]
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            readonly property bool active: root.hub && root.hub.stageEdge === modelData.id
+                                            width: (parent.width - 18) / 4
+                                            height: 30
+                                            radius: 10
+                                            color: active ? ccPal.accent : (posMa.containsMouse ? ccPal.btnHover : ccPal.tile)
+                                            border.width: 0.5; border.color: active ? Qt.rgba(1, 1, 1, 0.35) : ccPal.tileBorder
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: modelData.label
+                                                color: active ? "#FFFFFF" : ccPal.fg
+                                                font.family: ccPal.fam; font.pixelSize: 12; font.weight: active ? Font.DemiBold : Font.Normal
+                                            }
+                                            MouseArea {
+                                                id: posMa
+                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: { if (root.hub) root.hub.stageEdge = modelData.id; }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Auto-hide Strip Toggle
+                            Rectangle {
+                                width: parent.width
+                                height: 34
+                                radius: 11
+                                color: ahMa.containsMouse ? ccPal.btnHover : ccPal.tile
+                                border.width: 0.5; border.color: ccPal.tileBorder
+                                readonly property bool autoHideOn: root.hub ? root.hub.stageAutoHide : false
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12; anchors.rightMargin: 12
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 42
+                                        text: I18n.tr("Auto-Hide Strip")
+                                        color: ccPal.fg
+                                        font.family: ccPal.fam; font.pixelSize: 12; font.weight: Font.Medium
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: parent.parent.autoHideOn ? I18n.tr("On") : I18n.tr("Off")
+                                        color: parent.parent.autoHideOn ? "#30D158" : ccPal.fg2
+                                        font.family: ccPal.fam; font.pixelSize: 12; font.weight: Font.DemiBold
+                                    }
+                                }
+                                MouseArea {
+                                    id: ahMa
+                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: { if (root.hub) root.hub.stageAutoHide = !root.hub.stageAutoHide; }
+                                }
+                            }
+
+                            // Split View (2 Apps Simultaneously)
+                            Column {
+                                width: parent.width
+                                spacing: 6
+                                Text {
+                                    text: I18n.tr("Split View (Pair with Current App)")
+                                    color: ccPal.fg2
+                                    font.family: ccPal.fam; font.pixelSize: 11; font.weight: Font.Medium
+                                }
+
+                                readonly property var pairList: {
+                                    var all = (root.hub && root.hub.stageClients) ? root.hub.stageClients : [];
+                                    var act = root.hub ? root.hub.stageActiveAddr : "";
+                                    var out = [];
+                                    for (var i = 0; i < all.length; i++) {
+                                        if (String(all[i].address) === act) continue;
+                                        out.push(all[i]);
+                                        if (out.length >= 5) break;
+                                    }
+                                    return out;
+                                }
+
+                                Text {
+                                    visible: parent.pairList.length === 0
+                                    text: I18n.tr("Open another app to use Split View")
+                                    color: ccPal.fg2
+                                    font.family: ccPal.fam; font.pixelSize: 11
+                                }
+
+                                Repeater {
+                                    model: parent.pairList
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: parent.width
+                                        height: 36
+                                        radius: 10
+                                        color: spItemMa.containsMouse ? ccPal.btnHover : ccPal.tile
+                                        border.width: 0.5; border.color: ccPal.tileBorder
+
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10; anchors.rightMargin: 10
+                                            spacing: 8
+                                            Image {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 18; height: 18
+                                                source: {
+                                                    var cls = String(modelData.class || "");
+                                                    var app = root.appInfo(cls);
+                                                    return app && app.icon ? root.iconSrc(app.icon) : Quickshell.iconPath(cls.toLowerCase(), "application-x-executable");
+                                                }
+                                                smooth: true
+                                            }
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: parent.width - 74
+                                                text: String(modelData.title || modelData.class || "Window")
+                                                color: ccPal.fg
+                                                font.family: ccPal.fam; font.pixelSize: 12
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: I18n.tr("Split ◫")
+                                                color: "#64D2FF"
+                                                font.family: ccPal.fam; font.pixelSize: 11; font.weight: Font.DemiBold
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: spItemMa
+                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (root.hub) root.hub.stageSplitRequested(String(modelData.address));
+                                                ui.pop = "";
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 

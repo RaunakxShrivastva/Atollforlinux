@@ -10,12 +10,16 @@ import "services"
 import "modules/dock/ii" as IiDock
 import "modules/vorssaint/notch" as VorssaintNotch
 import "modules/macshell" as MacShell
+import "modules/macshell/lock" as MacLock
 import Ryoku.Ui.Singletons
 
 ShellRoot {
     id: shellRoot
 
     property var activeAtollNotch: null
+    property bool fakeLockOpen: false
+    property bool macOverviewOpen: false
+    property bool macOverviewAll: false
 
     AtollFonts { id: atollFonts }
 
@@ -237,6 +241,56 @@ ShellRoot {
     // Shared Liquid Glass backdrop hub (MacShell refraction engine for Dock + Top Bar + Control Center)
     MacShell.MacGlassHub {
         id: macGlassHub
+        onOverviewToggleRequested: {
+            shellRoot.macOverviewAll = false;
+            shellRoot.macOverviewOpen = !shellRoot.macOverviewOpen;
+        }
+    }
+
+    // macOS Mission Control / KDE-style Fullscreen Overview
+    MacShell.MacOverview {
+        id: macOverview
+        hub: macGlassHub
+        open: shellRoot.macOverviewOpen
+        allDesktops: shellRoot.macOverviewAll
+        onCloseRequested: shellRoot.macOverviewOpen = false
+    }
+
+    // macOS Stage Manager left-side live 3D-tilted window switcher
+    MacShell.MacStageManager {
+        id: macStageManager
+        hub: macGlassHub
+        enabled: macGlassHub.stageManagerOn
+    }
+
+    IpcHandler {
+        target: "stagemanager"
+        function open(): void { macGlassHub.stageManagerOn = true; }
+        function close(): void { macGlassHub.stageManagerOn = false; }
+        function toggle(): void { macGlassHub.stageManagerOn = !macGlassHub.stageManagerOn; }
+    }
+
+    IpcHandler {
+        target: "overview"
+        function open(): void { shellRoot.macOverviewAll = false; shellRoot.macOverviewOpen = true; }
+        function all(): void { shellRoot.macOverviewAll = true; shellRoot.macOverviewOpen = true; }
+        function close(): void { shellRoot.macOverviewOpen = false; }
+        function toggle(): void {
+            if (shellRoot.macOverviewOpen && !shellRoot.macOverviewAll) {
+                shellRoot.macOverviewOpen = false;
+            } else {
+                shellRoot.macOverviewAll = false;
+                shellRoot.macOverviewOpen = true;
+            }
+        }
+        function toggleAll(): void {
+            if (shellRoot.macOverviewOpen && shellRoot.macOverviewAll) {
+                shellRoot.macOverviewOpen = false;
+            } else {
+                shellRoot.macOverviewAll = true;
+                shellRoot.macOverviewOpen = true;
+            }
+        }
     }
 
     // Ported MacShell Top Menu Bar, Control Center & Spotlight
@@ -246,9 +300,36 @@ ShellRoot {
             MacShell.MacBar {
                 hub: macGlassHub
                 notificationsEnabled: Settings.macBarNotifications
+                onLockRequested: shellRoot.fakeLockOpen = true
                 Component.onCompleted: macGlassHub.bar = this
             }
         }
+    }
+
+    // Ported MacShell Desktop Liquid Glass Widgets + Edit Widgets Gallery
+    MacShell.MacWidgets {
+        id: macWidgets
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.widgets = this
+    }
+
+    // Secondary / Fake macOS Tahoe Liquid Glass Lock Screen (zero conflict with Ryoku hyprlock)
+    Loader {
+        id: fakeLockLoader
+        active: shellRoot.fakeLockOpen
+        sourceComponent: Component {
+            MacLock.FakeLockOverlay {
+                hub: macGlassHub
+                onCloseRequested: shellRoot.fakeLockOpen = false
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "maclock"
+        function open(): void { shellRoot.fakeLockOpen = true; }
+        function close(): void { shellRoot.fakeLockOpen = false; }
+        function toggle(): void { shellRoot.fakeLockOpen = !shellRoot.fakeLockOpen; }
     }
 
     // Authentic 1:1 "ii" Dock from Ryoku with MacShell Liquid Glass + all original widgets

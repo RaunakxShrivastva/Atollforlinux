@@ -31,9 +31,19 @@ Scope {
 
     property bool barWantsGeo: false
     property bool dockWantsGeo: false
+    property bool overviewWantsGeo: false
+    property bool stageWantsGeo: false
+    property bool stageManagerOn: false
+    property bool liquidGlassEnabled: true
+    property string stageEdge: "left"         // "left" | "right" | "top" | "bottom"
+    property bool stageAutoHide: false
+    property var stageClients: []
+    property string stageActiveAddr: ""
+    signal stageSplitRequested(string addr)
     property bool barWantsWallpaper: false
     property bool dockWantsWallpaper: false
     property bool widgetsWantWallpaper: false
+    signal overviewToggleRequested()
 
     property bool captureQuiet: false
     readonly property bool wantQuiet: bar ? (bar.recording || bar.recRun || (bar.privacy && bar.privacy.share && bar.privacy.share.length > 0)) : false
@@ -50,7 +60,7 @@ Scope {
     property bool churn: false
     property bool storm: false
     Timer {
-        interval: 250; repeat: true; running: sharedHub.barWantsGeo || sharedHub.dockWantsGeo
+        interval: 250; repeat: true; running: sharedHub.barWantsGeo || sharedHub.dockWantsGeo || sharedHub.overviewWantsGeo || sharedHub.stageWantsGeo
         onTriggered: {
             if (CaptureGate.recentFails(2000) >= 5) {
                 stormEnd.restart();
@@ -144,6 +154,7 @@ Scope {
                 || en === "fullscreen" || en === "changefloatingmode" || en === "openwindow" || en === "closewindow") {
                 try { Hyprland.refreshMonitors(); Hyprland.refreshToplevels(); } catch (err) { }
                 if (en.indexOf("workspace") >= 0 || en.indexOf("focusedmon") === 0) wpKick.restart();
+                sharedHub.kickGeo();
             }
             if (en === "activewindowv2") {
                 if (event.data === sharedHub.lastActive) return;
@@ -200,7 +211,7 @@ Scope {
     Timer {
         interval: sharedHub.geoHot ? 90 : 250
         repeat: true
-        running: (sharedHub.barWantsGeo || sharedHub.dockWantsGeo) && !sharedHub.ipcOk
+        running: (sharedHub.barWantsGeo || sharedHub.dockWantsGeo || sharedHub.overviewWantsGeo || sharedHub.stageWantsGeo) && !sharedHub.ipcOk
         triggeredOnStart: true
         onTriggered: if (!geoProc.running) geoProc.running = true
     }
@@ -216,7 +227,7 @@ Scope {
             for (i = 0; i < ts.length; i++) { o = ts[i].lastIpcObject; if (o && o.address !== undefined) cl.push(o); }
             for (i = 0; i < ms.length; i++) { m = ms[i].lastIpcObject; if (m && m.name !== undefined) mo.push(m); }
             Hyprland.refreshToplevels();
-            if ((++monTick % 6) === 0) Hyprland.refreshMonitors();
+            Hyprland.refreshMonitors();
         } catch (err) {
             ipcBroken = true; ipcOk = false; return;
         }
@@ -246,6 +257,7 @@ Scope {
     function kickGeo() {
         geoLast = ""; geoHot = true; geoCool.restart(); tlDebounce.restart();
         kickPass = 0; kickT.restart();
+        if (!geoProc.running) geoProc.running = true;
     }
     property int kickPass: 0
     Timer {
@@ -263,7 +275,7 @@ Scope {
     Timer {
         interval: sharedHub.geoHot ? 33 : 2500
         repeat: true
-        running: (sharedHub.barWantsGeo || sharedHub.dockWantsGeo) && !sharedHub.ipcBroken
+        running: (sharedHub.barWantsGeo || sharedHub.dockWantsGeo || sharedHub.overviewWantsGeo || sharedHub.stageWantsGeo) && !sharedHub.ipcBroken
         triggeredOnStart: true
         onTriggered: sharedHub.ipcPoll()
     }
@@ -324,7 +336,7 @@ Scope {
         interval: 4000
         repeat: true
         triggeredOnStart: true
-        running: sharedHub.barWantsWallpaper || sharedHub.dockWantsWallpaper || sharedHub.widgetsWantWallpaper
+        running: sharedHub.barWantsWallpaper || sharedHub.dockWantsWallpaper || sharedHub.widgetsWantWallpaper || sharedHub.overviewWantsGeo
         onTriggered: sharedHub.refreshWallpaper()
     }
     Component.onCompleted: refreshWallpaper()
