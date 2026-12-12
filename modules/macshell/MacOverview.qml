@@ -59,10 +59,16 @@ Scope {
         Quickshell.execDetached(["sh", "-c", cmd]);
     }
 
-    function focusWindow(addr) {
+    function focusWindow(addr, wsId) {
         if (!addr) return;
-        dispatchCmd("hl.dsp.focus({ window = 'address:" + addr + "' })", "focuswindow address:" + addr);
         root.closeRequested();
+        if (wsId && wsId > 0) {
+            var lua = "function() hl.dispatch(hl.dsp.focus({ workspace = '" + wsId + "' })); hl.dispatch(hl.dsp.focus({ window = 'address:" + addr + "' })) end";
+            var std = "workspace " + wsId + " && hyprctl dispatch focuswindow address:" + addr;
+            dispatchCmd(lua, std);
+        } else {
+            dispatchCmd("hl.dsp.focus({ window = 'address:" + addr + "' })", "focuswindow address:" + addr);
+        }
     }
 
     function closeWindow(addr) {
@@ -285,7 +291,8 @@ Scope {
                         var wins = root.visibleWindows;
                         if (wins.length > 0) {
                             var idx = Math.max(0, Math.min(root.selectedIndex, wins.length - 1));
-                            root.focusWindow(wins[idx].address);
+                            var wWs = wins[idx].workspace ? wins[idx].workspace.id : -1;
+                            root.focusWindow(wins[idx].address, wWs);
                         } else {
                             root.closeRequested();
                         }
@@ -814,7 +821,7 @@ Scope {
 
                                 onPositionChanged: function(mouse) {
                                     if (!(mouse.buttons & Qt.LeftButton)) return;
-                                    if (!moved && (Math.abs(mouse.x - pressX) > 10 || Math.abs(mouse.y - pressY) > 10)) {
+                                    if (!moved && (Math.abs(mouse.x - pressX) > 18 || Math.abs(mouse.y - pressY) > 18)) {
                                         moved = true;
                                         root.draggingAddr = winCard.addr;
                                     }
@@ -840,14 +847,17 @@ Scope {
                                 onReleased: function(mouse) {
                                     if (mouse.button !== Qt.LeftButton) return;
                                     if (moved) {
-                                        if (root.hoveredDropWsId > 0) {
-                                            root.moveWindowToWorkspace(winCard.addr, root.hoveredDropWsId);
-                                        }
+                                        var dropWs = root.hoveredDropWsId;
                                         root.draggingAddr = "";
                                         root.hoveredDropWsId = -1;
                                         moved = false;
+                                        if (dropWs > 0) {
+                                            root.moveWindowToWorkspace(winCard.addr, dropWs);
+                                        } else if (Math.abs(mouse.x - pressX) < 35 && Math.abs(mouse.y - pressY) < 35) {
+                                            root.focusWindow(winCard.addr, winCard.wsId);
+                                        }
                                     } else {
-                                        root.focusWindow(winCard.addr);
+                                        root.focusWindow(winCard.addr, winCard.wsId);
                                     }
                                 }
                             }
