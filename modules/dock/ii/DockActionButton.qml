@@ -297,8 +297,10 @@ DockButton {
                 text: root.fileDropActive ? root.fileDropIcon : root.dragActive ? root.dragSymbol : root.symbolName
                 fill: root.symbolFill
                 iconSize: root.isDragging ? Math.round(root.buttonSize * 0.4) : root.symbolSize
+                style: (root.dockContent?.isMacPlatter ?? false) ? Text.Raised : Text.Normal
+                styleColor: Qt.rgba(0, 0, 0, 0.55)
                 color: (root.dockContent?.isMacPlatter ?? false)
-                    ? Qt.rgba(1.0, 1.0, 1.0, (root.plateShown || root.toggled) ? 0.95 : (root.hovered ? 0.85 : 0.65))
+                    ? Qt.rgba(1.0, 1.0, 1.0, (root.plateShown || root.toggled) ? 0.98 : (root.hovered ? 0.95 : 0.88))
                     : (root.isDragging ? Appearance.colors.colOnSecondaryContainer : (root.plateShown ? root.activeColor : root.inactiveColor))
 
                 Behavior on color {

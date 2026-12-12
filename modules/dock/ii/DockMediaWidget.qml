@@ -632,6 +632,8 @@ Item {
                             font.weight: Font.DemiBold
                             font.styleName: "Rounded"
                             color: "#ffffff"
+                            style: Text.Raised
+                            styleColor: Qt.rgba(0, 0, 0, 0.60)
                             text: root.displayTitle
                             maximumLineCount: 1
                             elide: Text.ElideRight
@@ -644,7 +646,9 @@ Item {
                             Layout.fillWidth: true
                             font.pixelSize: Math.max(8, Math.min(9.5, Math.round(cardBg.height * 0.18)))
                             font.weight: Font.Medium
-                            color: Qt.rgba(1, 1, 1, 0.65)
+                            color: Qt.rgba(1, 1, 1, 0.85)
+                            style: Text.Raised
+                            styleColor: Qt.rgba(0, 0, 0, 0.60)
                             text: root.displayArtist
                             maximumLineCount: 1
                             elide: Text.ElideRight

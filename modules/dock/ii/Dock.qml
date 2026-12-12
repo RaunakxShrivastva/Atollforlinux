@@ -688,16 +688,18 @@ Scope {
                         StyledRectangularShadow {
                             target: dockVisualBackground
                             cached: false
-                            blur: (typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "mac") ? 28 : Appearance.sizes.elevationMargin
+                            blur: dockVisualBackground.neutralGlassMode ? 18 : ((typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "mac") ? 28 : Appearance.sizes.elevationMargin)
                             spread: 0
-                            color: Qt.rgba(0, 0, 0, (typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "mac")
-                                ? Math.min(0.35, ((typeof Atoll !== "undefined" && Atoll.Settings.dockGlassOpacity !== undefined) ? Atoll.Settings.dockGlassOpacity : 0.20) * 0.40)
-                                : 0.35)
+                            color: dockVisualBackground.neutralGlassMode
+                                ? Qt.rgba(0, 0, 0, 0.25)
+                                : Qt.rgba(0, 0, 0, (typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "mac")
+                                    ? Math.min(0.35, ((typeof Atoll !== "undefined" && Atoll.Settings.dockGlassOpacity !== undefined) ? Atoll.Settings.dockGlassOpacity : 0.20) * 0.40)
+                                    : 0.35)
                             offset: {
                                 if (dock.dockEffectivePosition === "left") return Qt.vector2d(4, 0);
                                 if (dock.dockEffectivePosition === "right") return Qt.vector2d(-4, 0);
                                 if (dock.dockEffectivePosition === "top") return Qt.vector2d(0, 4);
-                                return Qt.vector2d(0, (typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "mac") ? 8 : -2);
+                                return Qt.vector2d(0, dockVisualBackground.neutralGlassMode ? 6 : ((typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "mac") ? 8 : -2));
                             }
                             visible: ((typeof Atoll === "undefined") || Atoll.Settings.dockShowDropShadow)
                                 && !dockContent.islandsStyle && !dockRoot.isDynamicIsland && !dockRoot.isTransparent
@@ -722,6 +724,7 @@ Scope {
                             readonly property bool isMacPlatter: (typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "mac")
                             readonly property bool isMattePlatter: (typeof Atoll !== "undefined" && Atoll.Settings.dockPlatterStyle === "matte")
                             readonly property bool liquidGlassActive: isMacPlatter && dock.glassHub !== null && dock.glassHub.liquidGlassEnabled && (typeof Atoll === "undefined" || Atoll.Settings.dockLiquidGlass) && !dockRoot.isDynamicIsland && !dockRoot.isTransparent && !dockContent.islandsStyle
+                            readonly property bool neutralGlassMode: isMacPlatter && !liquidGlassActive && !dockRoot.isDynamicIsland && !dockRoot.isTransparent && !dockContent.islandsStyle
 
                             // Real-time MacShell Liquid Glass refraction shader behind the dock platter
                             MacShell.DockLiquidGlass {
@@ -740,13 +743,10 @@ Scope {
                                 : ((dockRoot.isDynamicIsland || dockRoot.isHug || dockRoot.isFullWidth) ? 0 : dockContent.dockCornerRadius)
 
                             color: {
-                                if (dockRoot.isDynamicIsland || dockRoot.isTransparent || dockVisualBackground.liquidGlassActive) return "transparent";
+                                if (dockRoot.isDynamicIsland || dockRoot.isTransparent || dockVisualBackground.liquidGlassActive || dockVisualBackground.neutralGlassMode) return "transparent";
                                 if (isMacPlatter) {
                                     var op = (typeof Atoll !== "undefined" && Atoll.Settings.dockGlassOpacity !== undefined) ? Atoll.Settings.dockGlassOpacity : 0.20;
                                     var theme = (typeof Atoll !== "undefined") ? Atoll.Settings.dockColorTheme : "clear";
-                                    if (dock.glassHub && !dock.glassHub.liquidGlassEnabled) {
-                                        return Qt.rgba(0.08, 0.09, 0.12, 0.74);
-                                    }
                                     if (op <= 0.001) return "transparent";
                                     if (theme === "clear") return Qt.rgba(1.0, 1.0, 1.0, op * 0.12);
                                     if (theme === "light") return Qt.rgba(1.0, 1.0, 1.0, op * 0.38);
@@ -764,8 +764,24 @@ Scope {
                             bottomLeftRadius: dockRoot.isHug ? ((dock.dockEffectivePosition === "top" || dock.dockEffectivePosition === "right") ? dockContent.dockCornerRadius : 0) : trayCornerRadius
                             bottomRightRadius: dockRoot.isHug ? ((dock.dockEffectivePosition === "top" || dock.dockEffectivePosition === "left") ? dockContent.dockCornerRadius : 0) : trayCornerRadius
 
-                            border.width: (!dockVisualBackground.liquidGlassActive && (isMacPlatter || isMattePlatter) && (typeof Atoll !== "undefined" && Atoll.Settings.dockShowSpecularBorder)) ? 1 : 0
+                            // Neutral translucent glass gradient (0 GPU/shader cost)
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                topLeftRadius: parent.topLeftRadius
+                                topRightRadius: parent.topRightRadius
+                                bottomLeftRadius: parent.bottomLeftRadius
+                                bottomRightRadius: parent.bottomRightRadius
+                                visible: parent.neutralGlassMode
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(75/255, 75/255, 80/255, 0.34) }
+                                    GradientStop { position: 1.0; color: Qt.rgba(45/255, 45/255, 50/255, 0.46) }
+                                }
+                            }
+
+                            border.width: (dockVisualBackground.neutralGlassMode || (!dockVisualBackground.liquidGlassActive && (isMacPlatter || isMattePlatter) && (typeof Atoll !== "undefined" && Atoll.Settings.dockShowSpecularBorder))) ? 1 : 0
                             border.color: {
+                                if (dockVisualBackground.neutralGlassMode) return Qt.rgba(1.0, 1.0, 1.0, 0.32);
                                 if (isMattePlatter) return Qt.rgba(1.0, 1.0, 1.0, 0.12);
                                 var op = (typeof Atoll !== "undefined" && Atoll.Settings.dockGlassOpacity !== undefined) ? Atoll.Settings.dockGlassOpacity : 0.20;
                                 var theme = (typeof Atoll !== "undefined") ? Atoll.Settings.dockColorTheme : "clear";
@@ -774,11 +790,25 @@ Scope {
                                 return Qt.rgba(1.0, 1.0, 1.0, 0.24);
                             }
 
-                            // macOS Frosted Glass Gloss Reflection (disabled when real-time Liquid Glass shader handles specular rim)
+                            // Subtle top inner specular highlight (inset 0 1px 0 rgba(255, 255, 255, 0.45))
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.topMargin: 1
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: Math.max(8, parent.radius * 0.55)
+                                anchors.rightMargin: Math.max(8, parent.radius * 0.55)
+                                height: 1
+                                radius: 1
+                                color: Qt.rgba(1.0, 1.0, 1.0, 0.45)
+                                visible: parent.neutralGlassMode
+                            }
+
+                            // macOS Frosted Glass Gloss Reflection (disabled when real-time Liquid Glass shader or neutral glass handles specular rim)
                             Rectangle {
                                 anchors.fill: parent
                                 radius: parent.radius
-                                visible: !parent.liquidGlassActive && parent.isMacPlatter && ((typeof Atoll === "undefined" || Atoll.Settings.dockGlassOpacity === undefined) ? true : Atoll.Settings.dockGlassOpacity > 0.02)
+                                visible: !parent.liquidGlassActive && !parent.neutralGlassMode && parent.isMacPlatter && ((typeof Atoll === "undefined" || Atoll.Settings.dockGlassOpacity === undefined) ? true : Atoll.Settings.dockGlassOpacity > 0.02)
                                 gradient: Gradient {
                                     GradientStop { 
                                         position: 0.0; 
