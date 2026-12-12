@@ -163,8 +163,76 @@ ShellRoot {
             }
 
             readonly property bool shouldHideForFullscreen: Settings.hideNotchInFullscreen && hasFullscreen && !(panelWindow.activeNotchItem && panelWindow.activeNotchItem.expanded)
+            readonly property string notchHideMode: Settings.notchHideMode || "none"
+            readonly property bool isNotchAlwaysHidden: notchHideMode === "always"
+            readonly property bool isNotchAutoHide: notchHideMode === "autohide"
+            readonly property bool isNotchDodge: notchHideMode === "dodge"
 
-            visible: !shouldHideForFullscreen
+            property bool notchDodgeBlocked: false
+            property bool notchGraceActive: false
+
+            Timer {
+                id: notchHideGrace
+                interval: 650
+                onTriggered: panelWindow.notchGraceActive = false
+            }
+
+            Timer {
+                interval: 550
+                repeat: true
+                running: panelWindow.isNotchDodge && !panelWindow.shouldHideForFullscreen
+                triggeredOnStart: true
+                onTriggered: {
+                    if (!notchDodgeProc.running) notchDodgeProc.running = true;
+                }
+            }
+
+            Process {
+                id: notchDodgeProc
+                command: ["sh", "-c", "hyprctl -j activeworkspace; echo '---'; hyprctl -j clients"]
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        try {
+                            var parts = text.split("---");
+                            var aw = parts[0] ? JSON.parse(parts[0].trim()) : null;
+                            var wsId = aw && aw.id ? aw.id : -1;
+                            var clients = parts[1] ? JSON.parse(parts[1].trim()) : [];
+                            var nw = panelWindow.activeNotchItem ? Math.max(160, panelWindow.activeNotchItem.width) : 200;
+                            var nLeft = (panelWindow.width - nw) / 2;
+                            var nRight = nLeft + nw;
+                            var blocked = false;
+                            for (var i = 0; i < clients.length; i++) {
+                                var c = clients[i];
+                                if (!c || !c.mapped || c.hidden || !c.workspace || c.workspace.id !== wsId) continue;
+                                var x = c.at ? c.at[0] : 0;
+                                var y = c.at ? c.at[1] : 0;
+                                var w = c.size ? c.size[0] : 0;
+                                if (y < 44 && x < nRight && (x + w) > nLeft) {
+                                    blocked = true;
+                                    break;
+                                }
+                            }
+                            panelWindow.notchDodgeBlocked = blocked;
+                        } catch (e) {}
+                    }
+                }
+            }
+
+            readonly property bool notchExpandedOrPinned: !!(panelWindow.activeNotchItem && panelWindow.activeNotchItem.expanded) || (Settings.notchDesign === "vorssaint" && Settings.vorssaintPinned)
+            readonly property bool notchRevealed: {
+                if (shouldHideForFullscreen || isNotchAlwaysHidden) return false;
+                if (notchExpandedOrPinned || notchHover.hovered || notchGraceActive) return true;
+                if (isNotchAutoHide) return false;
+                if (isNotchDodge) return !notchDodgeBlocked;
+                return true;
+            }
+
+            property real notchRevealProg: notchRevealed ? 1.0 : 0.0
+            Behavior on notchRevealProg {
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            }
+
+            visible: !shouldHideForFullscreen && (!isNotchAlwaysHidden || notchRevealProg > 0.01)
 
             readonly property var activeNotchItem: Settings.notchDesign === "vorssaint" ? vorssaintNotch : atollNotch
 
@@ -178,8 +246,22 @@ ShellRoot {
                 id: inputRegion
                 x: (panelWindow.width - width) / 2
                 y: 0
-                width: panelWindow.shouldHideForFullscreen ? 0 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.width : 200) + 240, 700) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.width + 160 : panelWindow.activeNotchItem.width) : 200))
-                height: panelWindow.shouldHideForFullscreen ? 0 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height : 34), 56) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height + 20 : panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height) : 34))
+                width: (panelWindow.shouldHideForFullscreen || panelWindow.isNotchAlwaysHidden) ? 0 : (!panelWindow.notchRevealed ? 260 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.width : 200) + 240, 700) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.width + 160 : panelWindow.activeNotchItem.width) : 200)))
+                height: (panelWindow.shouldHideForFullscreen || panelWindow.isNotchAlwaysHidden) ? 0 : (!panelWindow.notchRevealed ? 8 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height : 34), 56) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height + 20 : panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height) : 34)))
+
+                HoverHandler {
+                    id: notchHover
+                    onHoveredChanged: {
+                        if (hovered) {
+                            notchHideGrace.stop();
+                            panelWindow.notchGraceActive = true;
+                        } else if (panelWindow.isNotchAutoHide || panelWindow.isNotchDodge) {
+                            notchHideGrace.restart();
+                        } else {
+                            panelWindow.notchGraceActive = false;
+                        }
+                    }
+                }
             }
 
             Item {
@@ -211,6 +293,8 @@ ShellRoot {
                 id: vorssaintNotch
                 visible: Settings.notchDesign === "vorssaint"
                 z: 10
+                opacity: panelWindow.notchRevealProg
+                transform: Translate { y: -44 * (1.0 - panelWindow.notchRevealProg) }
                 anchors.top: parent.top
                 anchors.topMargin: vorssaintNotch.silhouette === "capsule" ? 11 : 0
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -225,6 +309,8 @@ ShellRoot {
                 id: atollNotch
                 visible: Settings.notchDesign !== "vorssaint"
                 z: 10
+                opacity: panelWindow.notchRevealProg
+                transform: Translate { y: -44 * (1.0 - panelWindow.notchRevealProg) }
                 presentation: Settings.displayStyle === "floating" ? "island"
                             : (Settings.displayStyle === "menuBar" ? "menuBar" : "notch")
                 anchors.top: parent.top

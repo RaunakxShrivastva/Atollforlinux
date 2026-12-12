@@ -26,6 +26,20 @@ ColumnLayout {
         }
 
         FormRow {
+            label: "Notch Hiding Behavior"
+            description: "Choose how and when the notch hides from view."
+            FormSegmented {
+                options: [
+                    { value: "none", label: "Always Visible" },
+                    { value: "autohide", label: "Auto Hide" },
+                    { value: "always", label: "Always Hide" },
+                    { value: "dodge", label: "Dodge Windows" }
+                ]
+                value: Settings.notchHideMode || "none"
+                onSelected: (v) => Settings.set("notchHideMode", v)
+            }
+        }
+        FormRow {
             label: "Hide notch in fullscreen"
             description: "Automatically hide the top notch/island when an app or video is in fullscreen."
             FormToggle {

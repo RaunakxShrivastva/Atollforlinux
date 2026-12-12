@@ -24,13 +24,32 @@ FloatingWindow {
     // on the focused screen and the compositor decides placement.
     screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
 
-    function open() {
-        if (win.visible) win.visible = false;
-        win.visible = true;
-        if (win.requestActivate) win.requestActivate();
+    Timer {
+        id: reopenTimer
+        interval: 30
+        onTriggered: {
+            win.visible = true;
+            if (win.raise) win.raise();
+            if (win.requestActivate) win.requestActivate();
+        }
+    }
+
+    function open(tab) {
+        if (tab && tab !== "") win.currentTab = tab;
+        if (win.visible) {
+            win.visible = false;
+            reopenTimer.restart();
+        } else {
+            win.visible = true;
+            if (win.raise) win.raise();
+            if (win.requestActivate) win.requestActivate();
+        }
     }
     function close() { win.visible = false; }
-    function toggle() { win.visible = !win.visible; }
+    function toggle() {
+        if (win.visible) win.close();
+        else win.open();
+    }
 
     Connections {
         target: Settings

@@ -32,6 +32,7 @@ QtObject {
         return {
             // ---- General ----
             hideNotchInFullscreen: true,
+            notchHideMode: "none",
             enableMinimalisticUI: false,
             showMinimalisticBatteryIndicator: false,
             showBatteryPercentInside: true,
@@ -563,6 +564,7 @@ QtObject {
     readonly property var slots: values.musicControlSlots || []
 
     readonly property bool hideNotchInFullscreen: values.hideNotchInFullscreen !== false
+    readonly property string notchHideMode: values.notchHideMode || "none"
 
     // ---- Live geometry (General + Appearance > "Notch size") ----
     readonly property string displayStyle: root.str("externalDisplayStyle", "notch")
@@ -668,7 +670,7 @@ QtObject {
     // ---- MacShell Liquid Glass Top Bar, Control Center & Dock Shader ----
     readonly property bool macBarEnabled: values.enableMacBar !== false
     readonly property bool macBarNotifications: values.enableMacBarNotifications !== false
-    readonly property bool dockLiquidGlass: values.dockLiquidGlass !== false
+    readonly property bool dockLiquidGlass: values.dockLiquidGlass === true
     // ProviderID order (UsageProvider.swift). `key` is the Defaults key suffix.
     readonly property var llmProviders: [
         { id: "claude",      name: "Claude",      key: "enableClaudeProvider" },
