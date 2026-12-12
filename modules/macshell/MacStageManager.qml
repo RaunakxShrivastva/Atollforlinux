@@ -252,7 +252,7 @@ Scope {
             }
             exclusionMode: ExclusionMode.Ignore
             exclusiveZone: 0
-            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.layer: root.autoHide ? WlrLayer.Top : WlrLayer.Bottom
             WlrLayershell.namespace: "atoll-stagemanager"
             color: "transparent"
 
@@ -265,8 +265,8 @@ Scope {
             }
 
             visible: root.enabled && hasCards
-            implicitWidth: isHoriz ? modelData.width : (wantReveal || revealProg > 0.02 ? 200 : 8)
-            implicitHeight: isHoriz ? (wantReveal || revealProg > 0.02 ? 136 : 8) : modelData.height
+            implicitWidth: isHoriz ? modelData.width : (wantReveal || revealProg > 0.02 ? 200 : 10)
+            implicitHeight: isHoriz ? (wantReveal || revealProg > 0.02 ? 136 : 10) : modelData.height
 
             // Edge hover trigger when auto-hide is enabled
             Item {
@@ -274,8 +274,8 @@ Scope {
                 anchors.bottom: (root.edge === "top") ? undefined : parent.bottom
                 anchors.left: (root.edge === "right") ? undefined : parent.left
                 anchors.right: (root.edge === "left") ? undefined : parent.right
-                width: smWin.isHoriz ? parent.width : 8
-                height: smWin.isHoriz ? 8 : parent.height
+                width: smWin.isHoriz ? parent.width : 10
+                height: smWin.isHoriz ? 10 : parent.height
                 HoverHandler { id: edgeHover }
             }
 
