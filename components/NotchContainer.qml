@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import "../theme"
 import "../services"
+import "../qml/overlay" as GlanceOverlay
 import "lyrics.js" as Lyrics
 
 // The island itself. Geometry and shape come from Atoll's own spec (theme/Atoll.qml).
@@ -32,6 +33,30 @@ Item {
     property string previousTab: "HOME"
     property bool mediaOnlyMode: false
     property bool mediaLyricsOpen: false
+    property bool faceEnrollOpen: false
+    property string faceEnrollName: "User"
+    signal faceEnrollCompleted()
+
+    // Glance Face ID state: "idle" | "scanning" | "success" | "failed" | "paused_untrusted_place"
+    property string faceIdState: "idle"
+    property bool lockScreenActive: false
+    onLockScreenActiveChanged: if (lockScreenActive) { root.mode = "COMPACT"; hoverTimer.stop(); }
+    property string faceIdStyle: Settings.str("glanceUnlockStyle", "original")
+    readonly property bool faceIdActive: faceIdState !== "idle"
+    readonly property bool faceIdBigSquare: faceIdActive && !expanded && faceIdStyle === "original" && faceIdState !== "paused_untrusted_place"
+    property real faceIdShakeX: 0
+    onFaceIdStateChanged: {
+        if (faceIdState === "failed") faceIdShakeAnim.restart();
+    }
+    SequentialAnimation {
+        id: faceIdShakeAnim
+        NumberAnimation { target: root; property: "faceIdShakeX"; to: 10; duration: 55; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "faceIdShakeX"; to: -10; duration: 65; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "faceIdShakeX"; to: 7; duration: 60; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "faceIdShakeX"; to: -7; duration: 60; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "faceIdShakeX"; to: 3; duration: 55; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "faceIdShakeX"; to: 0; duration: 80; easing.type: Easing.OutCubic }
+    }
 
     // Raised by the header gear capsule; the shell opens the Settings window.
     signal settingsRequested()
@@ -198,7 +223,7 @@ Item {
     }
 
     // ---- Pinned lyrics under the closed notch ----
-    readonly property bool pinnedEligible: Settings.lyrics && Settings.pinLyricsWhenClosed
+    readonly property bool pinnedEligible: !root.lockScreenActive && Settings.lyrics && Settings.pinLyricsWhenClosed
         && !root.expanded && !root.hudActive && root.mediaSession
     readonly property var pinnedSlotList: root.pinnedEligible
         ? lyricsService.pinnedSlots(Settings.pinnedLyricContext) : []
@@ -210,9 +235,15 @@ Item {
     // The reserved strip collapses as the notch opens, so the shape does not
     // jump when the pin becomes ineligible.
     readonly property real pinnedShownHeight: root.pinnedReserve * root.compactProgress
-    readonly property real compactHeight: (root.hudActive && Settings.verticalHUD)
-        ? Math.max(root.compactBaseHeight, hud.implicitHeight + 14)
-        : (root.compactBaseHeight + root.pinnedShownHeight)
+    readonly property real compactHeightTarget: root.faceIdBigSquare ? 196
+        : ((root.hudActive && Settings.verticalHUD)
+            ? Math.max(root.compactBaseHeight, hud.implicitHeight + 14)
+            : (root.compactBaseHeight + root.pinnedShownHeight))
+    property real compactHeight: compactHeightTarget
+    Behavior on compactHeight {
+        enabled: !Settings.reduceMotionEnabled
+        NumberAnimation { duration: Motion.base; easing.type: Easing.OutCubic }
+    }
     // "Customise physical notch width" gates whether a notched display honours
     // the custom closed width; the floating pill always does.
     readonly property real compactBaseWidth: (island || Settings.customizePhysicalNotchWidth)
@@ -224,6 +255,12 @@ Item {
     // property (rather than the raw target) lets the notch morph smoothly
     // when content appears or leaves.
     readonly property real compactWidthTarget: {
+        if (root.faceIdActive && !root.expanded) {
+            return root.faceIdBigSquare ? 216 : Math.max(compactBaseWidth, faceIdIndicator.implicitWidth + 32);
+        }
+        if (root.lockScreenActive && !root.expanded) {
+            return compactBaseWidth;
+        }
         if (root.hudActive) {
             return Math.max(compactBaseWidth, hud.implicitWidth + 32);
         }
@@ -250,6 +287,7 @@ Item {
     // Open width: Settings > "Open width" (minimalistic mode uses Atoll's 420),
     // but never narrower than the header strip needs or the tab count asks for.
     readonly property real openWidth: {
+        if (root.faceEnrollOpen) return 356;
         if (root.mediaOnlyMode) return 430;
         if (root.activeTab === "SECTIONS") {
             return Math.max(620, Settings.openWidth);
@@ -282,6 +320,7 @@ Item {
     // Atoll uses a fixed 200 in notch mode, but our widgets are taller than
     // Atoll's bespoke views, so grow to fit rather than clip.
     readonly property real openHeight: {
+        if (root.faceEnrollOpen) return 400;
         if (root.mediaOnlyMode) return root.mediaLyricsOpen ? 440 : 186;
         if (root.activeTab === "TIMER") {
             return headerHeight + 125 + Atoll.headerPadding;
@@ -310,6 +349,7 @@ Item {
     implicitHeight: bodyHeight
     width: implicitWidth
     height: implicitHeight
+    transform: Translate { x: root.faceIdShakeX }
 
     // In notch mode the shape insets its side walls by topRadius, so content is
     // inset to match; the pill fills edge-to-edge.
@@ -319,7 +359,7 @@ Item {
         : (island ? Atoll.islandClosedRadius : Atoll.notchClosedTopRadius)
     readonly property real openTopRadius: root.menuBar ? 0
         : (island ? Atoll.islandOpenRadius : Atoll.notchOpenTopRadius)
-    readonly property real closedBottomRadius: island ? Atoll.islandClosedRadius : Atoll.notchClosedBottomRadius
+    readonly property real closedBottomRadius: root.faceIdBigSquare ? 48 : (island ? Atoll.islandClosedRadius : Atoll.notchClosedBottomRadius)
     readonly property real openBottomRadius: island ? Atoll.islandOpenRadius : Atoll.notchOpenBottomRadius
 
     // "Scale corner radius" (Appearance): when off the radius stays at the
@@ -426,7 +466,7 @@ Item {
             // morphs to the notification's width (CompactPill.notifActive).
             // With the setting off, Atoll's original behaviour: expand into
             // the Clipboard tab where the notification is rendered in full.
-            if (Settings.closedNotchNotifications) return;
+            if (root.lockScreenActive || Settings.closedNotchNotifications) return;
             root.mode = "EXPANDED";
             root.activeTab = "CLIPBOARD";
         }
@@ -863,7 +903,7 @@ Item {
     // the view back to Home unless "Remember last tab" is on, so the island
     // never reopens on STATS/TIMER just because the pointer reached it.
     function expandNow() {
-        if (root.expanded) return;
+        if (root.lockScreenActive || root.expanded) return;
         root.mediaOnlyMode = false;
         root.mode = "EXPANDED";
         if (Settings.openLastTab) {
@@ -914,7 +954,7 @@ Item {
         CompactPill {
             id: compactPill
             visible: opacity > 0
-            opacity: root.restHidden || root.hudActive ? 0 : root.compactProgress
+            opacity: (root.restHidden || root.hudActive || root.faceIdActive || root.lockScreenActive) ? 0 : root.compactProgress
             scale: 0.88 + 0.12 * root.compactProgress
             transformOrigin: Item.Center
             anchors.centerIn: parent
@@ -935,7 +975,8 @@ Item {
             showAlbumArt: Settings.closedShowAlbumArt
             showTrackTitle: Settings.closedShowTrackTitle
             showClock: Settings.closedShowClock
-            notifActive: Settings.closedNotchNotifications
+            notifActive: !root.lockScreenActive
+                         && Settings.closedNotchNotifications
                          && notifService.hasActiveNotification
                          && !root.expanded
             notifApp: notifService.appName
@@ -957,6 +998,32 @@ Item {
             timerActive: timerService.isRunning
                          && Settings.closedShowTimer
             timerText: timerService.formattedTime
+        }
+
+        // 1b. Glance Face ID Indicator (injected into existing notch)
+        GlanceOverlay.FaceIdIndicator {
+            id: faceIdIndicator
+            visible: opacity > 0
+            opacity: (root.faceIdActive && !root.expanded) ? root.compactProgress : 0
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: root.faceIdBigSquare ? 0 : (-root.pinnedShownHeight / 2)
+            state: root.faceIdState
+            style: root.faceIdStyle
+        }
+
+        // 1c. Glance 9-Direction Face ID Registration (inside expanded notch)
+        GlanceOverlay.NotchFaceEnrollView {
+            id: notchFaceEnroll
+            anchors.centerIn: parent
+            visible: root.faceEnrollOpen && root.contentProgress > 0.05
+            opacity: root.faceEnrollOpen ? root.contentProgress : 0
+            active: root.faceEnrollOpen
+            identityName: root.faceEnrollName
+            onCloseRequested: {
+                root.faceEnrollOpen = false;
+                root.mode = "COMPACT";
+            }
+            onEnrollCompleted: root.faceEnrollCompleted()
         }
 
         // 2. Pinned lyrics: the current line (and its neighbours) kept under
@@ -1010,7 +1077,7 @@ Item {
 
         // 2. Expanded interface
         ColumnLayout {
-            visible: opacity > 0
+            visible: opacity > 0 && !root.faceEnrollOpen
             opacity: root.contentProgress
             scale: 0.96 + 0.04 * root.contentProgress
             transformOrigin: Item.Top
