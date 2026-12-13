@@ -26,14 +26,13 @@ ColumnLayout {
 
         FormRow {
             label: "Design Style"
-            description: "Choose between authentic ii (Modular Island / Liquid Glass), macOS (Hyprland), or Obsidian (Python)."
+            description: "Choose between Extensive (ii Modular Island / Liquid Glass) and Minimal (MacShell Dock)."
             FormSegmented {
                 options: [
-                    { value: "ii", label: "ii (Island / Mac)" },
-                    { value: "hyprland", label: "macOS (Glass)" },
-                    { value: "python", label: "Obsidian" }
+                    { value: "ii", label: "Extensive" },
+                    { value: "macshell", label: "Minimal" }
                 ]
-                value: Settings.dockStyle
+                value: (Settings.dockStyle === "macshell") ? "macshell" : "ii"
                 onSelected: (v) => Settings.set("dockStyle", v)
             }
         }
@@ -561,6 +560,7 @@ ColumnLayout {
         FormRow {
             label: "Dock Hiding Behavior"
             description: "Choose how and when the dock hides from view."
+            divider: false
             FormSegmented {
                 options: [
                     { value: "none", label: "Always Visible" },
@@ -568,76 +568,13 @@ ColumnLayout {
                     { value: "always", label: "Always Hide" },
                     { value: "dodge", label: "Dodge Windows" }
                 ]
-                value: Settings.dockHideMode || "none"
+                value: Settings.dockHideMode || "dodge"
                 onSelected: (v) => {
                     Settings.set("dockHideMode", v);
                     Settings.set("dockAutohide", v === "autohide");
                     Settings.set("dockAlwaysHide", v === "always");
                     Settings.set("dockDodgeWindows", v === "dodge");
                 }
-            }
-        }
-
-        FormRow {
-            label: "Automatically hide and show"
-            description: "Slide dock off-screen when cursor leaves."
-            FormToggle {
-                checked: Settings.dockHideMode === "autohide" || Settings.values.dockAutohide === true
-                onToggled: (v) => {
-                    Settings.set("dockAutohide", v);
-                    if (v) Settings.set("dockHideMode", "autohide");
-                    else if (Settings.dockHideMode === "autohide") Settings.set("dockHideMode", "none");
-                }
-            }
-        }
-
-        FormRow {
-            label: "Always hide"
-            description: "Keep dock completely hidden off-screen at all times; reveal only on edge hover."
-            FormToggle {
-                checked: Settings.dockHideMode === "always" || Settings.values.dockAlwaysHide === true
-                onToggled: (v) => {
-                    Settings.set("dockAlwaysHide", v);
-                    if (v) Settings.set("dockHideMode", "always");
-                    else if (Settings.dockHideMode === "always") Settings.set("dockHideMode", "none");
-                }
-            }
-        }
-
-        FormRow {
-            label: "Dodge windows (IntelliHide)"
-            description: "Stay visible on desktop, automatically dodge off-screen when a window overlaps."
-            FormToggle {
-                checked: Settings.dockHideMode === "dodge" || Settings.values.dockDodgeWindows === true
-                onToggled: (v) => {
-                    Settings.set("dockDodgeWindows", v);
-                    if (v) Settings.set("dockHideMode", "dodge");
-                    else if (Settings.dockHideMode === "dodge") Settings.set("dockHideMode", "none");
-                }
-            }
-        }
-
-        FormRow {
-            visible: Settings.dockHideMode !== "none"
-            label: "Hide Delay"
-            description: "Time to keep the dock visible after cursor leaves before sliding away."
-            FormSlider {
-                from: 500
-                to: 3000
-                step: 250
-                value: Settings.dockAutohideDelay || 1000
-                valueText: ((Settings.dockAutohideDelay || 1000) / 1000).toFixed(1) + " s"
-                onMoved: (v) => Settings.set("dockAutohideDelay", v)
-            }
-        }
-
-        FormRow {
-            label: "Block hover in fullscreen"
-            description: "Prevent dock from accidentally revealing when a game or video is fullscreen."
-            divider: false
-            FormToggle {
-                checked: Settings.values.dockSmartAutohide !== false
-                onToggled: (v) => Settings.set("dockSmartAutohide", v)
             }
         }
     }

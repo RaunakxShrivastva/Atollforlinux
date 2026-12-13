@@ -10,44 +10,27 @@ import "settings"
 // A macOS NavigationSplitView: a 216px sidebar (search + grouped tab list) next
 // to a grouped-form detail pane. Opened from the notch gear, `atoll settings`,
 // or `quickshell ipc call settings toggle`.
-FloatingWindow {
+Scope {
     id: win
-
-    title: "Atoll Settings"
-    minimumSize: Qt.size(700, 460)
-    implicitWidth: 720
-    implicitHeight: 620
-    visible: false
-    color: "transparent"
-
-    // FloatingWindow is a compositor-managed toplevel: it has no x/y. It opens
-    // on the focused screen and the compositor decides placement.
-    screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
 
     Timer {
         id: reopenTimer
-        interval: 30
-        onTriggered: {
-            win.visible = true;
-            if (win.raise) win.raise();
-            if (win.requestActivate) win.requestActivate();
-        }
+        interval: 40
+        onTriggered: winLoader.active = true
     }
 
     function open(tab) {
         if (tab && tab !== "") win.currentTab = tab;
-        if (win.visible) {
-            win.visible = false;
+        if (winLoader.active) {
+            winLoader.active = false;
             reopenTimer.restart();
         } else {
-            win.visible = true;
-            if (win.raise) win.raise();
-            if (win.requestActivate) win.requestActivate();
+            winLoader.active = true;
         }
     }
-    function close() { win.visible = false; }
+    function close() { winLoader.active = false; }
     function toggle() {
-        if (win.visible) win.close();
+        if (winLoader.active) win.close();
         else win.open();
     }
 
@@ -63,7 +46,8 @@ FloatingWindow {
     readonly property var tabGroups: [
         { title: "", tabs: [
             { id: "general",    title: "General",    icon: "gear",             tint: "#0a84ff", src: "settings/tabs/GeneralSettings.qml" },
-            { id: "appearance", title: "Appearance", icon: "paintpalette",     tint: "#bf5af2", src: "settings/tabs/AppearanceSettings.qml" }
+            { id: "appearance", title: "Appearance", icon: "paintpalette",     tint: "#bf5af2", src: "settings/tabs/AppearanceSettings.qml" },
+            { id: "faceId",     title: "Face ID",    icon: "sparkles",         tint: "#3499FF", src: "settings/tabs/FaceIdSettings.qml" }
         ] },
         { title: "Media & Display", tabs: [
             { id: "vorssaintNotch", title: "Vorssaint Island", icon: "sparkles",        tint: "#af52de", src: "settings/tabs/VorssaintNotchSettings.qml" },
@@ -118,13 +102,35 @@ FloatingWindow {
         return "general";
     }
 
-    // ---- Window chrome ----
-    Rectangle {
-        anchors.fill: parent
-        radius: 12
-        color: "#151518"
-        border.color: Qt.rgba(1, 1, 1, 0.1)
-        border.width: 1
+    // ---- Window chrome inside Loader so closing via WM/compositor cleanly destroys & recreates it ----
+    Loader {
+        id: winLoader
+        active: false
+        sourceComponent: Component {
+            FloatingWindow {
+                id: fwin
+                title: "Atoll Settings"
+                minimumSize: Qt.size(700, 460)
+                implicitWidth: 720
+                implicitHeight: 620
+                visible: true
+                color: "transparent"
+                screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+                property alias detailFlick: detailFlick
+                onVisibleChanged: {
+                    if (!visible) winLoader.active = false;
+                }
+                Component.onCompleted: {
+                    if (fwin.raise) fwin.raise();
+                    if (fwin.requestActivate) fwin.requestActivate();
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 12
+                    color: "#151518"
+                    border.color: Qt.rgba(1, 1, 1, 0.1)
+                    border.width: 1
 
         RowLayout {
             anchors.fill: parent
@@ -300,6 +306,9 @@ FloatingWindow {
                 }
             }
         }
+            }
+        }
+        }
     }
 
     IpcHandler {
@@ -310,6 +319,6 @@ FloatingWindow {
         function show(): void { win.open(); }
         function tab(id: string): void { if (id !== "") win.currentTab = id; }
         function search(text: string): void { win.searchText = text; }
-        function scroll(y: real): void { detailFlick.contentY = y; }
+        function scroll(y: real): void { if (winLoader.item && winLoader.item.detailFlick) winLoader.item.detailFlick.contentY = y; }
     }
 }

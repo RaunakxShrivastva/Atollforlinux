@@ -20,6 +20,7 @@ QtObject {
 
     signal changed(string key)
     signal openRequested(string tab)
+    signal faceEnrollRequested(string name)
     readonly property bool ready: file.loaded
 
     function open(tab) {
@@ -268,10 +269,10 @@ QtObject {
             dockHoverScale: 1.35,
             dockMagnify: true,
             dockCascadeScale: true,
-            dockHideMode: "none",
+            dockHideMode: "dodge",
             dockAutohide: false,
             dockAlwaysHide: false,
-            dockDodgeWindows: false,
+            dockDodgeWindows: true,
             dockAutohideDelay: 1000,
             dockSmartAutohide: true,
             dockFloating: true,
@@ -698,7 +699,7 @@ QtObject {
     readonly property real dockHoverScale: values.dockHoverScale !== undefined ? values.dockHoverScale : 1.35
     readonly property bool dockMagnify: values.dockMagnify !== false
     readonly property bool dockCascadeScale: values.dockCascadeScale !== false
-    readonly property string dockHideMode: values.dockHideMode || (values.dockAlwaysHide ? "always" : (values.dockDodgeWindows ? "dodge" : (values.dockAutohide ? "autohide" : "none")))
+    readonly property string dockHideMode: values.dockHideMode || (values.dockAlwaysHide ? "always" : (values.dockDodgeWindows ? "dodge" : (values.dockAutohide ? "autohide" : "dodge")))
     readonly property bool dockAutohide: dockHideMode === "autohide" || values.dockAutohide === true
     readonly property bool dockAlwaysHide: dockHideMode === "always" || values.dockAlwaysHide === true
     readonly property bool dockDodgeWindows: dockHideMode === "dodge" || values.dockDodgeWindows === true
