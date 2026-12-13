@@ -17,7 +17,18 @@ ShellRoot {
     id: shellRoot
 
     property var activeAtollNotch: null
+    property var atollNotchItem: null
     property bool fakeLockOpen: false
+    property string faceIdState: "idle"
+    onFaceIdStateChanged: {
+        if (faceIdState === "success") successCollapseTimer.restart();
+        else successCollapseTimer.stop();
+    }
+    Timer {
+        id: successCollapseTimer
+        interval: 1700  // Glance NotchOverlayController.successHoldDuration
+        onTriggered: shellRoot.faceIdState = "idle"
+    }
     property bool macOverviewOpen: false
     property bool macOverviewAll: false
 
@@ -61,6 +72,14 @@ ShellRoot {
         target: Settings
         function onChanged(key) {
             if (key === "launchAtLogin") autostart.apply(Settings.values.launchAtLogin === true);
+        }
+        function onFaceEnrollRequested(name) {
+            var n = shellRoot.atollNotchItem || shellRoot.activeAtollNotch;
+            if (n) {
+                n.faceEnrollName = (name && name.length > 0) ? name : "User";
+                n.faceEnrollOpen = true;
+                n.mode = "EXPANDED";
+            }
         }
     }
 
@@ -220,9 +239,10 @@ ShellRoot {
 
             readonly property bool notchExpandedOrPinned: !!(panelWindow.activeNotchItem && panelWindow.activeNotchItem.expanded) || (Settings.notchDesign === "vorssaint" && Settings.vorssaintPinned)
             readonly property bool notchRevealed: {
-                if (shouldHideForFullscreen || isNotchAlwaysHidden) return false;
+                if (shellRoot.faceIdState !== "idle") return true;
+                if (shouldHideForFullscreen) return false;
                 if (notchExpandedOrPinned || notchHover.hovered || notchGraceActive) return true;
-                if (isNotchAutoHide) return false;
+                if (isNotchAlwaysHidden || isNotchAutoHide) return false;
                 if (isNotchDodge) return !notchDodgeBlocked;
                 return true;
             }
@@ -232,9 +252,25 @@ ShellRoot {
                 NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
             }
 
-            visible: !shouldHideForFullscreen && (!isNotchAlwaysHidden || notchRevealProg > 0.01)
+            property bool _notchRaiseTick: false
+            Timer {
+                id: notchRaiseTimer
+                interval: 50
+                onTriggered: panelWindow._notchRaiseTick = false
+            }
+            Connections {
+                target: shellRoot
+                function onFakeLockOpenChanged() {
+                    if (shellRoot.fakeLockOpen) {
+                        panelWindow._notchRaiseTick = true;
+                        notchRaiseTimer.restart();
+                    }
+                }
+            }
 
-            readonly property var activeNotchItem: Settings.notchDesign === "vorssaint" ? vorssaintNotch : atollNotch
+            visible: !shouldHideForFullscreen && !_notchRaiseTick
+
+            readonly property var activeNotchItem: (atollNotch && atollNotch.faceEnrollOpen) ? atollNotch : (Settings.notchDesign === "vorssaint" ? vorssaintNotch : atollNotch)
 
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "atoll-notch"
@@ -246,8 +282,8 @@ ShellRoot {
                 id: inputRegion
                 x: (panelWindow.width - width) / 2
                 y: 0
-                width: (panelWindow.shouldHideForFullscreen || panelWindow.isNotchAlwaysHidden) ? 0 : (!panelWindow.notchRevealed ? 260 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.width : 200) + 240, 700) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.width + 160 : panelWindow.activeNotchItem.width) : 200)))
-                height: (panelWindow.shouldHideForFullscreen || panelWindow.isNotchAlwaysHidden) ? 0 : (!panelWindow.notchRevealed ? 8 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height : 34), 56) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height + 20 : panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height) : 34)))
+                width: panelWindow.shouldHideForFullscreen ? 0 : (!panelWindow.notchRevealed ? 260 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.width : 200) + 240, 700) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.width + 160 : panelWindow.activeNotchItem.width) : 200)))
+                height: panelWindow.shouldHideForFullscreen ? 0 : (!panelWindow.notchRevealed ? 8 : (Settings.extendHoverArea ? Math.max((panelWindow.activeNotchItem ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height : 34), 56) : (panelWindow.activeNotchItem ? (panelWindow.activeNotchItem.expanded ? panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height + 20 : panelWindow.activeNotchItem.y + panelWindow.activeNotchItem.height) : 34)))
 
                 HoverHandler {
                     id: notchHover
@@ -255,7 +291,7 @@ ShellRoot {
                         if (hovered) {
                             notchHideGrace.stop();
                             panelWindow.notchGraceActive = true;
-                        } else if (panelWindow.isNotchAutoHide || panelWindow.isNotchDodge) {
+                        } else if (panelWindow.isNotchAlwaysHidden || panelWindow.isNotchAutoHide || panelWindow.isNotchDodge) {
                             notchHideGrace.restart();
                         } else {
                             panelWindow.notchGraceActive = false;
@@ -291,7 +327,7 @@ ShellRoot {
             // Authentic Vorssaint Dynamic Island Engine (macOS 1:1 port)
             VorssaintNotch.VorssaintNotchContainer {
                 id: vorssaintNotch
-                visible: Settings.notchDesign === "vorssaint"
+                visible: Settings.notchDesign === "vorssaint" && !atollNotch.faceEnrollOpen && shellRoot.faceIdState === "idle" && !shellRoot.fakeLockOpen
                 z: 10
                 opacity: panelWindow.notchRevealProg
                 transform: Translate { y: -44 * (1.0 - panelWindow.notchRevealProg) }
@@ -307,7 +343,7 @@ ShellRoot {
             // Atoll Classic Notch Engine
             NotchContainer {
                 id: atollNotch
-                visible: Settings.notchDesign !== "vorssaint"
+                visible: Settings.notchDesign !== "vorssaint" || faceEnrollOpen || shellRoot.faceIdState !== "idle" || shellRoot.fakeLockOpen
                 z: 10
                 opacity: panelWindow.notchRevealProg
                 transform: Translate { y: -44 * (1.0 - panelWindow.notchRevealProg) }
@@ -316,10 +352,15 @@ ShellRoot {
                 anchors.top: parent.top
                 anchors.topMargin: presentation === "island" ? Atoll.islandTopOffset : 0
                 anchors.horizontalCenter: parent.horizontalCenter
+                faceIdState: shellRoot.faceIdState
+                lockScreenActive: shellRoot.fakeLockOpen
                 onSettingsRequested: settingsWindow.open()
                 onColorPickerPanelRequested: colorPickerWindow.toggle()
                 onClipboardPanelRequested: clipboardPanelWindow.toggle()
-                Component.onCompleted: shellRoot.activeAtollNotch = this
+                Component.onCompleted: {
+                    shellRoot.activeAtollNotch = this;
+                    shellRoot.atollNotchItem = this;
+                }
             }
         }
     }
@@ -399,6 +440,85 @@ ShellRoot {
         Component.onCompleted: macGlassHub.widgets = this
     }
 
+    // Complete vsoultann/MacShell Suite (1:1 direct port)
+    MacShell.Desktop {
+        id: macDesktop
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.desktop = this
+    }
+    MacShell.Files {
+        id: macFiles
+        hub: macGlassHub
+        Component.onCompleted: {
+            macGlassHub.finder = this;
+            macGlassHub.player = this.player;
+        }
+    }
+    MacShell.ClockApp {
+        id: macClock
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.clock = this
+    }
+    MacShell.AppStore {
+        id: macAppStore
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.appstore = this
+    }
+    MacShell.Photos {
+        id: macPhotos
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.photos = this
+    }
+    MacShell.AirDrop {
+        id: macAirDrop
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.airdrop = this
+    }
+    MacShell.Preview {
+        id: macPreview
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.preview = this
+    }
+    MacShell.Reminders {
+        id: macReminders
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.reminders = this
+    }
+    MacShell.MinimizeFx {
+        id: macMinFx
+        hub: macGlassHub
+        effect: macGlassHub.dock ? macGlassHub.dock.minimizeEffect : "genie"
+        speed: Math.max(0.85, macGlassHub.dock ? macGlassHub.dock.minimizeSecs : 0.85)
+        Component.onCompleted: macGlassHub.minFx = this
+    }
+    MacShell.Polkit {
+        id: macPolkit
+        hub: macGlassHub
+    }
+    MacShell.Installer {
+        id: macInstaller
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.installer = this
+    }
+    MacShell.AboutApp {
+        id: macAboutApp
+        hub: macGlassHub
+        Component.onCompleted: macGlassHub.about = this
+    }
+
+    IpcHandler { target: "about";     function open(): void { macAboutApp.open(); } function close(): void { macAboutApp.close(); } function toggle(): void { macAboutApp.toggle(); } }
+    IpcHandler { target: "deps";      function open(): void { macInstaller.open(); } }
+    IpcHandler { target: "clock";     function open(): void { macClock.open(); } function tab(name: string): void { macClock.open(name); } function stop(): void { macClock.stopRing(); } function snooze(): void { macClock.snooze(); } }
+    IpcHandler { target: "preview";   function open(p: string): void { macPreview.open(p); } function next(): void { macPreview.show(macPreview.index + 1); } function prev(): void { macPreview.show(macPreview.index - 1); } }
+    IpcHandler { target: "airdrop";   function open(): void { macAirDrop.open(); } function stage(path: string): void { macAirDrop.stagePaths(macAirDrop.pending.concat([path])); } function clear(): void { macAirDrop.pending = []; } function pick(): void { macAirDrop.open(); macFiles.chooseFiles(function (files) { macAirDrop.stagePaths(files); }, "Send with AirDrop"); } }
+    IpcHandler { target: "desktop";   function toggle(): void { if (macGlassHub.dock) macGlassHub.dock.desktopIcons = !macGlassHub.dock.desktopIcons; } function refresh(): void { macDesktop.scan(); } }
+    IpcHandler { target: "player";    function play(src: string): void { macFiles.player.play(src); } function youtube(url: string): void { macFiles.player.playYoutube(url, "Video"); } }
+    IpcHandler { target: "window";    function minimize(): void { macGlassHub.minimizeActive(); } function minimizetitle(title: string): void { macGlassHub.minimizeWindow(title); } function effect(name: string): void { if (macGlassHub.dock && ["genie", "fade", "instant"].indexOf(name) >= 0) macGlassHub.dock.minimizeEffect = name; } function restore(addr: string): void { macGlassHub.restoreAddr(addr); } function restorelast(): void { macGlassHub.restoreLast(); } }
+    IpcHandler { target: "finder";    function open(): void { macFiles.open(""); } function folder(p: string): void { macFiles.open(p); } }
+    IpcHandler { target: "photos";    function open(): void { macPhotos.open(); } function folder(p: string): void { macPhotos.open(p); } }
+    IpcHandler { target: "appstore";  function open(): void { macAppStore.open(); } function page(p: string): void { macAppStore.open(p); } function search(q: string): void { macAppStore.open("search"); macAppStore.query = q; } }
+    IpcHandler { target: "reminders"; function open(): void { macReminders.open(); } }
+
     // Secondary / Fake macOS Tahoe Liquid Glass Lock Screen (zero conflict with Ryoku hyprlock)
     Loader {
         id: fakeLockLoader
@@ -406,7 +526,13 @@ ShellRoot {
         sourceComponent: Component {
             MacLock.FakeLockOverlay {
                 hub: macGlassHub
-                onCloseRequested: shellRoot.fakeLockOpen = false
+                onFaceIdStateUpdated: (st) => { shellRoot.faceIdState = st; }
+                onCloseRequested: {
+                    if (shellRoot.faceIdState !== "success") {
+                        shellRoot.faceIdState = "idle";
+                    }
+                    shellRoot.fakeLockOpen = false;
+                }
             }
         }
     }
@@ -428,9 +554,20 @@ ShellRoot {
         }
     }
 
+    // Authentic 1:1 MacShell Dock (selectable via Settings -> Dock -> MacShell)
+    Loader {
+        active: Settings.dockEnabled && Settings.dockStyle === "macshell"
+        sourceComponent: Component {
+            MacShell.MacDock {
+                hub: macGlassHub
+                Component.onCompleted: macGlassHub.dock = this
+            }
+        }
+    }
+
     // Atoll Native Dock (macOS Liquid Glass / Python Style)
     Variants {
-        model: (Settings.dockEnabled && Settings.dockStyle !== "ii") ? shellRoot.targetScreens() : []
+        model: (Settings.dockEnabled && Settings.dockStyle !== "ii" && Settings.dockStyle !== "macshell") ? shellRoot.targetScreens() : []
 
         AtollDock {
             required property var modelData
@@ -512,6 +649,21 @@ ShellRoot {
             if (Settings.notchDesign === "vorssaint") {
                 Settings.setVorssaintExpanded(true);
                 Settings.toggleVorssaintSections();
+            }
+        }
+        function faceEnroll(name: string) {
+            var n = shellRoot.atollNotchItem || shellRoot.activeAtollNotch;
+            if (n) {
+                n.faceEnrollName = (name && name.length > 0) ? name : "User";
+                n.faceEnrollOpen = true;
+                n.mode = "EXPANDED";
+            }
+        }
+        function faceEnrollClose() {
+            var n = shellRoot.atollNotchItem || shellRoot.activeAtollNotch;
+            if (n) {
+                n.faceEnrollOpen = false;
+                n.mode = "COMPACT";
             }
         }
     }
