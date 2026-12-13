@@ -24,6 +24,151 @@ Scope {
     property var widgets: null
     property var desktop: null
     property var about: null
+    property var clock: null
+    property var appstore: null
+    property var photos: null
+    property var finder: null
+    property var player: null
+    property var airdrop: null
+    property var preview: null
+    property var reminders: null
+    property var installer: null
+    property var minFx: null
+
+    property bool winBarWantsGeo: false
+    property bool windowCapture: true
+    property var releasing: ({})
+    property var minimizedAt: ({})
+
+    function openFolder(path) { if (finder) finder.open(path); }
+    function openPath(path) {
+        var p = String(path || "").replace(/^file:\/\//, "");
+        if (p === "") return;
+        if (/\.(png|jpe?g|webp|gif|bmp|avif|tiff?|heic)$/i.test(p) && preview) { preview.open(p); return; }
+        if (/\.(mp4|mkv|webm|mov|avi|m4v)$/i.test(p) && player) { player.play(p); return; }
+        Quickshell.execDetached(["sh", "-c", "if [ -d \"$1\" ]; then exec \"$HOME/.config/hypr-macshell/scripts/macshell-finder.sh\" \"$1\"; else exec xdg-open \"$1\"; fi", "sh", p]);
+    }
+    function hyprWin(match) {
+        var ts = Hyprland.toplevels.values;
+        for (var i = ts.length - 1; i >= 0; i--) if (ts[i].wayland && match(ts[i])) return ts[i];
+        return null;
+    }
+    function hideWindow(w) {
+        if (!w || !w.visible) return;
+        var h = hyprWin(function (t) { return t.title === w.title && (t.lastIpcObject || {}).class === "org.quickshell"; });
+        if (!h) { w.visible = false; return; }
+        var a = String(h.address).replace(/^0x/, "");
+        var r = {}, c = {}, k;
+        for (k in releasing) r[k] = true;
+        for (k in closingWins) c[k] = true;
+        r[a] = true; c[a] = true;
+        releasing = r; closingWins = c;
+        tlTick++;
+        hideLater.wins = hideLater.wins.concat([w]);
+        hideLater.restart();
+        closingForget.restart();
+    }
+    Timer {
+        id: hideLater
+        property var wins: []
+        interval: 160
+        onTriggered: {
+            var l = wins; wins = [];
+            for (var i = 0; i < l.length; i++) l[i].visible = false;
+            releaseForget.restart();
+        }
+    }
+    Timer { id: releaseForget; interval: 3000; onTriggered: sharedHub.releasing = ({}) }
+    function winRect(h, screenName) {
+        var o = h.lastIpcObject || {};
+        if (o.at && o.size && o.size[0] > 0) return { x: o.at[0], y: o.at[1], width: o.size[0], height: o.size[1] };
+        var ss = Quickshell.screens;
+        for (var i = 0; i < ss.length; i++) if (ss[i].name === screenName)
+            return { x: ss[i].x + ss[i].width * 0.2, y: ss[i].y + ss[i].height * 0.15, width: ss[i].width * 0.6, height: ss[i].height * 0.6 };
+        return { x: 0, y: 0, width: 800, height: 600 };
+    }
+    function monitorOf(h) {
+        if (h.monitor && h.monitor.name) return h.monitor.name;
+        var fm = Hyprland.focusedMonitor;
+        return fm ? fm.name : (Quickshell.screens.length ? Quickshell.screens[0].name : "");
+    }
+    function fallbackTarget(screenName) {
+        var ss = Quickshell.screens;
+        for (var i = 0; i < ss.length; i++) if (ss[i].name === screenName)
+            return { x: ss[i].x + ss[i].width / 2 - 26, y: ss[i].y + ss[i].height - 70, width: 52, height: 52 };
+        return { x: 0, y: 0, width: 52, height: 52 };
+    }
+    function minimizeHyprWin(h) {
+        if (!h || !minFx) return;
+        var addr = "0x" + String(h.address).replace(/^0x/, "");
+        var mon = monitorOf(h);
+        try { Hyprland.refreshToplevels(); } catch (e) {}
+        minFx.play({
+            screen: mon, tl: h.wayland, reverse: false,
+            winFn: function () {
+                var r = sharedHub.winRect(h, mon);
+                var m = {}; for (var k in sharedHub.minimizedAt) m[k] = sharedHub.minimizedAt[k];
+                m[addr] = { win: r, screen: mon };
+                sharedHub.minimizedAt = m;
+                return r;
+            },
+            targetFn: function () { return (dock && dock.minimizeTarget ? dock.minimizeTarget(h.wayland, mon) : null) || sharedHub.fallbackTarget(mon); },
+            before: function () {
+                Hyprland.dispatch('hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:' + addr + '" })');
+            },
+            after: function () {}
+        });
+    }
+    function minimizeWindow(title) {
+        try { Hyprland.refreshToplevels(); } catch (e0) {}
+        var h = hyprWin(function (t) { return t.title === title; });
+        minimizeHyprWin(h);
+    }
+    function minimizeActive() {
+        var a = Hyprland.activeToplevel;
+        if (a) minimizeHyprWin(a);
+    }
+    function isMinimized(h) {
+        if (!h) return false;
+        if (h.workspace && h.workspace.name) return String(h.workspace.name) === "special:minimized";
+        var o = h.lastIpcObject || {};
+        return !!(o.workspace && String(o.workspace.name || "") === "special:minimized");
+    }
+    function restoreHyprWin(h) {
+        if (!h || !minFx) return;
+        var addr = "0x" + String(h.address).replace(/^0x/, "");
+        var fm = Hyprland.focusedMonitor;
+        var mon = fm ? fm.name : monitorOf(h);
+        var ws = fm && fm.activeWorkspace ? fm.activeWorkspace.id : 1;
+        var rec = minimizedAt[addr];
+        var win = rec && rec.screen === mon ? rec.win : winRect(h, mon);
+        minFx.play({
+            screen: mon, tl: h.wayland, win: win, reverse: true,
+            target: (dock && dock.minimizeTarget ? dock.minimizeTarget(h.wayland, mon) : null) || fallbackTarget(mon),
+            before: function () {},
+            after: function () {
+                Hyprland.dispatch('hl.dsp.window.move({ workspace = "' + ws + '", follow = false, window = "address:' + addr + '" })');
+                Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })');
+                var m = {}; for (var k in sharedHub.minimizedAt) if (k !== addr) m[k] = sharedHub.minimizedAt[k];
+                sharedHub.minimizedAt = m;
+            }
+        });
+    }
+    function restoreIfMinimized(waylandTl) {
+        var h = hyprWin(function (t) { return t.wayland === waylandTl; });
+        if (!h || !isMinimized(h)) return false;
+        restoreHyprWin(h);
+        return true;
+    }
+    function restoreAddr(addr) {
+        var a = String(addr).replace(/^0x/, "");
+        restoreHyprWin(hyprWin(function (t) { return String(t.address).replace(/^0x/, "") === a; }));
+    }
+    function restoreLast() {
+        try { Hyprland.refreshToplevels(); } catch (e) {}
+        var ts = Hyprland.toplevels.values;
+        for (var i = ts.length - 1; i >= 0; i--) if (ts[i].wayland && isMinimized(ts[i])) { restoreHyprWin(ts[i]); return; }
+    }
 
     function openSettings(pane) {
         Atoll.Settings.open(pane || "general");
@@ -60,7 +205,7 @@ Scope {
     property bool churn: false
     property bool storm: false
     Timer {
-        interval: 250; repeat: true; running: sharedHub.barWantsGeo || sharedHub.dockWantsGeo || sharedHub.overviewWantsGeo || sharedHub.stageWantsGeo
+        interval: 250; repeat: true; running: sharedHub.barWantsGeo || sharedHub.dockWantsGeo || sharedHub.overviewWantsGeo || sharedHub.stageWantsGeo || sharedHub.winBarWantsGeo
         onTriggered: {
             if (CaptureGate.recentFails(2000) >= 5) {
                 stormEnd.restart();
@@ -275,7 +420,7 @@ Scope {
     Timer {
         interval: sharedHub.geoHot ? 33 : 2500
         repeat: true
-        running: (sharedHub.barWantsGeo || sharedHub.dockWantsGeo || sharedHub.overviewWantsGeo || sharedHub.stageWantsGeo) && !sharedHub.ipcBroken
+        running: (sharedHub.barWantsGeo || sharedHub.dockWantsGeo || sharedHub.overviewWantsGeo || sharedHub.stageWantsGeo || sharedHub.winBarWantsGeo) && !sharedHub.ipcBroken
         triggeredOnStart: true
         onTriggered: sharedHub.ipcPoll()
     }
@@ -284,37 +429,42 @@ Scope {
         id: wpProc
         command: ["sh", "-c",
             "out=\"\"\n"
-            + "st=\"${XDG_STATE_HOME:-$HOME/.local/state}/noctalia\"; ns=\"${NOCTALIA_STATE_HOME:-/nonexistent}\"\n"
-            + "for f in \"$ns/settings.toml\" \"$st/settings.toml\" \"$HOME/.config/noctalia/settings.toml\" \"$HOME/.config/noctalia/config.toml\"; do\n"
-            + "  [ -f \"$f\" ] || continue\n"
-            + "  out=\"$out$(awk '\n"
-            + "    /^[ \\t]*\\[\\[/ { sec = \"\"; next }\n"
-            + "    /^[ \\t]*\\[/ { sec = $0; gsub(/[\\[\\] \\t\"]/, \"\", sec); next }\n"
-            + "    sec ~ /^wallpaper\\.(default|last|monitors\\..+)$/ && /^[ \\t]*path[ \\t]*=/ {\n"
-            + "      v = $0; sub(/^[^=]*=[ \\t]*\"/, \"\", v); sub(/\".*$/, \"\", v); print sec \"\\t\" v\n"
-            + "    }' \"$f\")\n"
-            + "\"\n"
-            + "done\n"
-            + "if [ -z \"$(printf %s \"$out\" | tr -d ' \\t\\n')\" ]; then\n"
+            + "f=\"${XDG_STATE_HOME:-$HOME/.local/state}/ryoku-wallpaper\"\n"
+            + "if [ -f \"$f\" ]; then\n"
+            + "  p=$(head -n1 \"$f\" | tr -d '\\r\\n')\n"
+            + "  [ -f \"$p\" ] && out=\"wallpaper.default$(printf '\\t')$p\"\n"
+            + "fi\n"
+            + "if [ -z \"$(printf %s \"$out\" | tr -d ' \\t\\n')\" ] && command -v awww >/dev/null 2>&1; then\n"
+            + "  aw=$(awww query 2>/dev/null)\n"
+            + "  if [ -n \"$aw\" ]; then\n"
+            + "    out=$(printf '%s\\n' \"$aw\" | awk -F'image: ' 'NF>1 { mon=$1; sub(/^:[ \\t]*/, \"\", mon); sub(/:.*$/, \"\", mon); img=$2; gsub(/^[ \\t]+|[ \\t\\r\\n]+$/, \"\", img); if (mon!=\"\" && img!=\"\") print \"wallpaper.monitors.\" mon \"\\t\" img; if (first==\"\" && img!=\"\") first=img } END { if (first!=\"\") print \"wallpaper.default\\t\" first }')\n"
+            + "  fi\n"
+            + "fi\n"
+            + "if [ -z \"$(printf %s \"$out\" | tr -d ' \\t\\n')\" ] && command -v swww >/dev/null 2>&1; then\n"
             + "  p=$(swww query 2>/dev/null | sed -n 's/.*image: //p' | head -n1)\n"
-            + "  [ -f \"$p\" ] || p=\"\"\n"
-            + "  [ -z \"$p\" ] && p=$(awww query 2>/dev/null | sed -n 's/.*image: //p' | head -n1)\n"
-            + "  [ -f \"$p\" ] || p=\"\"\n"
-            + "  [ -z \"$p\" ] && p=$(hyprctl hyprpaper listactive 2>/dev/null | head -n1 | sed 's/.*= //')\n"
-            + "  [ -f \"$p\" ] || p=\"\"\n"
-            + "  if [ -z \"$p\" ]; then f=\"$HOME/.config/hypr/hyprpaper.conf\"\n"
-            + "    [ -f \"$f\" ] && p=$(grep -E '^[[:space:]]*(path|wallpaper)[[:space:]]*=' \"$f\" | head -n1 | sed -E 's/^[^=]*=[[:space:]]*//; s/^[^,\\/]*,//')\n"
-            + "    [ -f \"$p\" ] || p=\"\"\n"
-            + "  fi\n"
-            + "  if [ -z \"$p\" ]; then f=\"${XDG_STATE_HOME:-$HOME/.local/state}/ryoku-wallpaper\"\n"
-            + "    [ -f \"$f\" ] && p=$(head -n1 \"$f\" | tr -d '\\r\\n')\n"
-            + "    [ -f \"$p\" ] || p=\"\"\n"
-            + "  fi\n"
-            + "  if [ -z \"$p\" ]; then f=\"${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/kos/wallpaper.ini\"\n"
-            + "    [ -f \"$f\" ] && p=$(grep -E '^[[:space:]]*image[[:space:]]*=' \"$f\" | head -n1 | sed -E 's/^[^=]*=[[:space:]]*//')\n"
-            + "  fi\n"
-            + "  p=$(printf %s \"$p\" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')\n"
-            + "  [ -n \"$p\" ] && out=\"wallpaper.default$(printf '\\t')$p\"\n"
+            + "  [ -f \"$p\" ] && out=\"wallpaper.default$(printf '\\t')$p\"\n"
+            + "fi\n"
+            + "if [ -z \"$(printf %s \"$out\" | tr -d ' \\t\\n')\" ]; then\n"
+            + "  p=$(hyprctl hyprpaper listactive 2>/dev/null | head -n1 | sed 's/.*= //')\n"
+            + "  [ -f \"$p\" ] && out=\"wallpaper.default$(printf '\\t')$p\"\n"
+            + "fi\n"
+            + "if [ -z \"$(printf %s \"$out\" | tr -d ' \\t\\n')\" ]; then\n"
+            + "  st=\"${XDG_STATE_HOME:-$HOME/.local/state}/noctalia\"; ns=\"${NOCTALIA_STATE_HOME:-/nonexistent}\"\n"
+            + "  for f in \"$ns/settings.toml\" \"$st/settings.toml\" \"$HOME/.config/noctalia/settings.toml\" \"$HOME/.config/noctalia/config.toml\"; do\n"
+            + "    [ -f \"$f\" ] || continue\n"
+            + "    out=\"$out$(awk '\n"
+            + "      /^[ \\t]*\\[\\[/ { sec = \"\"; next }\n"
+            + "      /^[ \\t]*\\[/ { sec = $0; gsub(/[\\[\\] \\t\"]/, \"\", sec); next }\n"
+            + "      sec ~ /^wallpaper\\.(default|last|monitors\\..+)$/ && /^[ \\t]*path[ \\t]*=/ {\n"
+            + "        v = $0; sub(/^[^=]*=[ \\t]*\"/, \"\", v); sub(/\".*$/, \"\", v); print sec \"\\t\" v\n"
+            + "      }' \"$f\")\n"
+            + "  \"\n"
+            + "  done\n"
+            + "fi\n"
+            + "if [ -z \"$(printf %s \"$out\" | tr -d ' \\t\\n')\" ]; then\n"
+            + "  f=\"${XDG_STATE_HOME:-$HOME/.local/state}/ryoku-wallpaper\"\n"
+            + "  [ -f \"$f\" ] && p=$(head -n1 \"$f\" | tr -d '\\r\\n')\n"
+            + "  [ -f \"$p\" ] && out=\"wallpaper.default$(printf '\\t')$p\"\n"
             + "fi\n"
             + "printf '%s' \"$out\"\n"
         ]
@@ -333,7 +483,7 @@ Scope {
     }
 
     Timer {
-        interval: 4000
+        interval: 2000
         repeat: true
         triggeredOnStart: true
         running: sharedHub.barWantsWallpaper || sharedHub.dockWantsWallpaper || sharedHub.widgetsWantWallpaper || sharedHub.overviewWantsGeo

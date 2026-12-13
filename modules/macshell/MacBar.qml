@@ -99,6 +99,51 @@ Scope {
     property bool reduceMotion: false        // Spotlight: no pop / stagger / slide animations (settings.json: "reduceMotion": true)
     property bool ccEnabled: true            // Control Center
     property string ccStyle: "tiles"         // tiles = every control its own glass | macos = one frosted panel behind them
+    property bool ccAnimate: true            // false = it just appears, with no slide / stagger
+    property bool tlAlwaysSymbols: false     // true = always draw × − ↗, not only on hover
+    property bool tlColorOnHover: false      // true = grey until you hover the window's lights
+    property string material: "liquid"       // liquid | frosted | blur | opaque | custom
+    property bool applyingMaterial: false
+    property bool tintAccent: false          // glass picks up the accent colour instead of neutral grey
+    onGlassOpacityChanged: materialTouched()
+    onGlassBlurChanged: materialTouched()
+    onGlassLiquidChanged: materialTouched()
+    onSwitcherStyleChanged: materialTouched()
+    onNotifBlurChanged: materialTouched()
+    function materialTouched() { if (settingsReady && !applyingMaterial && material !== "custom") material = "custom"; }
+    function applyMaterial(m) {
+        if (m === "custom") { material = "custom"; return; }
+        applyingMaterial = true;
+        var dock = hub ? hub.dock : null, wid = hub ? hub.widgets : null;
+        if (m === "liquid") {
+            barStyle = "liquid"; glassOpacity = 0.42; glassBlur = 5; glassLiquid = 1.0; barBgOpacity = 0.10;
+            switcherStyle = "glass"; notifBlur = 14;
+            if (dock) dock.dockStyle = "liquid";
+            if (wid) { wid.style = "glass"; wid.glassAmt = 0.5; wid.blurAmt = 0.5; }
+        } else if (m === "frosted") {
+            barStyle = "blur"; glassOpacity = 0.55; glassBlur = 26; glassLiquid = 0.0; barBgOpacity = 0.22;
+            switcherStyle = "frosted"; notifBlur = 30;
+            if (dock) dock.dockStyle = "blur";
+            if (wid) { wid.style = "frosted"; wid.blurAmt = 0.8; }
+        } else if (m === "blur") {
+            barStyle = "blur"; glassOpacity = 0.30; glassBlur = 16; glassLiquid = 0.0; barBgOpacity = 0.12;
+            switcherStyle = "frosted"; notifBlur = 18;
+            if (dock) dock.dockStyle = "blur";
+            if (wid) { wid.style = "frosted"; wid.blurAmt = 0.45; }
+        } else if (m === "opaque") {
+            barStyle = "blur"; glassOpacity = 1.0; glassBlur = 0; glassLiquid = 0.0; barBgOpacity = 1.0;
+            switcherStyle = "opaque"; notifBlur = 0;
+            if (dock) dock.dockStyle = "blur";
+            if (wid) { wid.style = "opaque"; }
+        }
+        applyingMaterial = false;
+        material = m;
+    }
+    function wifiJoin(ssid) {
+        if (!ssid) return;
+        Quickshell.execDetached(["nmcli", "dev", "wifi", "connect", String(ssid)]);
+        refreshWifi();
+    }
     property bool notificationsEnabled: true // banners + Notification Center (off = no D-Bus daemon at all, so mako/dunst can take over)
     property bool clockAppEnabled: true      // the Clock app (alarms and timers still ring while it is on)
     readonly property bool barLayerNeeded: barEnabled || spotlightEnabled || ccEnabled || notificationsEnabled
@@ -386,7 +431,7 @@ Scope {
     property string spotWant: "home"          // which Spotlight panel the next request opens: home | clip | emoji | apps
     property int nightTemp: 4000
     // Control Center: ids of the enabled controls, in order (edit with Control Center → Edit Controls)
-    property var ccControls: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "lock", "display", "sound"]
+    property var ccControls: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "lock", "airdrop", "display", "sound"]
     // Control Center: where each control sits, "id:col:row" strings (a string list so the settings signature notices changes). Controls
     // without an entry are placed first-fit; once the user edits the layout every control gets an entry, so nothing re-flows by itself.
     property var ccPos: []
@@ -395,6 +440,7 @@ Scope {
     property bool ccEditing: false             // Control Center is in "Edit Controls" mode (shows the empty cells and two spare rows)
     property bool ccMigRec: false              // one-time: add the Screen Recording tile to an existing Control Center layout
     property bool ccMigGlass: false            // one-time: add the Liquid Glass toggle tile to Control Center
+    property bool ccMigAirDrop: false          // one-time: add AirDrop tile to Control Center
     property bool liquidGlassEnabled: true     // global toggle for all Liquid Glass shaders across Bar, Dock, and Widgets
     onLiquidGlassEnabledChanged: {
         barStyle = liquidGlassEnabled ? "liquid" : "blur";
@@ -419,8 +465,8 @@ Scope {
     readonly property var settingKeys: ["barEnabled", "barAutoHide", "darkMode", "appearanceMode", "accent", "fontFamily", "barHeight", "uiScaleAuto", "uiScaleManual", "glassOpacity",
         "barStyle", "barGlass", "glassRim", "glassGrain", "glassLiquid", "glassBlur", "barBgOpacity", "glassRealtime", "liveWallGlass", "glassDebug", "wallpaperPath", "use24h", "language", "showDate",
         "showSeconds", "showBatteryPercent", "showTray", "showSearch",
-        "spotlightEnabled", "reduceMotion", "ccEnabled", "notificationsEnabled", "clockAppEnabled", "ccStyle", "barLogoMode", "barCustomLogoPath", "barWidgets", "weekStartsMonday", "terminal", "launcher",
-        "filesCmd", "clipboardCmd", "appUsage", "clipHistory", "clipAutoPaste", "emojiRecent", "screenshotDir", "screenshotDesktop", "screenshotSave", "screenshotClipboard", "screenshotNotify", "nightTemp", "ccControls", "ccPos", "ccSizes", "ccMigRec", "ccMigGlass", "liquidGlassEnabled", "wallpaperDir", "wallpaperFavs", "wallpaperCmd", "wallpaperVideo", "wpRestorePath", "uiSounds", "gamingMode", "gamingAuto", "ccMigGame", "ccMigStage", "lockArtBackground",
+        "spotlightEnabled", "reduceMotion", "ccEnabled", "notificationsEnabled", "clockAppEnabled", "ccStyle", "ccAnimate", "material", "tlAlwaysSymbols", "tlColorOnHover", "tintAccent", "barLogoMode", "barCustomLogoPath", "barWidgets", "weekStartsMonday", "terminal", "launcher",
+        "filesCmd", "clipboardCmd", "appUsage", "clipHistory", "clipAutoPaste", "emojiRecent", "screenshotDir", "screenshotDesktop", "screenshotSave", "screenshotClipboard", "screenshotNotify", "nightTemp", "ccControls", "ccPos", "ccSizes", "ccMigRec", "ccMigGlass", "ccMigAirDrop", "liquidGlassEnabled", "wallpaperDir", "wallpaperFavs", "wallpaperCmd", "wallpaperVideo", "wpRestorePath", "uiSounds", "gamingMode", "gamingAuto", "ccMigGame", "ccMigStage", "lockArtBackground",
         "lockClockStyle", "switcherStyle", "lockClockFont", "lockClockWeight", "lockClockMaterial", "lockClockIntensity", "lockClockTint", "lockClockDate", "autoContrast", "wallpaperAppearance", "wpPairLight", "wpPairDark",
         "notifDnd", "dnd", "nightOn", "keepAwake",
         "kbRepeatRate", "kbRepeatDelay", "mouseSens", "mouseNatural", "tpNatural", "tpTap", "tpDwt", "tpScroll"]
@@ -465,13 +511,14 @@ Scope {
         { id: "lock",       label: I18n.tr("Lock Screen"),   glyph: "lock",       w: 1, h: 1, sizes: ccBtnSizes },
         { id: "stagemanager", label: I18n.tr("Stage Manager"), glyph: "stagemanager", w: 2, h: 1, sizes: ccBtnSizes },
         { id: "liquidglass", label: I18n.tr("Liquid Glass"), glyph: "liquidglass", w: 2, h: 1, sizes: ccBtnSizes },
+        { id: "airdrop",    label: I18n.tr("AirDrop"),       glyph: "airdrop",    w: 2, h: 1, sizes: ccBtnSizes },
         { id: "gaming",     label: I18n.tr("Game Mode"),     glyph: "gamepad",    w: 2, h: 1, sizes: ccBtnSizes },
         { id: "record",     label: I18n.tr("Screen Recording"), glyph: "record",  w: 2, h: 1, sizes: ccBtnSizes },
         { id: "nowplaying", label: I18n.tr("Now Playing"),   glyph: "note",       w: 2, h: 2, sizes: [[2, 2], [4, 1], [4, 2]] },
         { id: "display",    label: I18n.tr("Display"),       glyph: "sun",        w: 4, h: 1, sizes: [[4, 1]] },
         { id: "sound",      label: I18n.tr("Sound"),         glyph: "speaker",    w: 4, h: 1, sizes: [[4, 1]] }
     ]
-    readonly property var ccDefault: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "lock", "stagemanager", "liquidglass", "display", "sound"]
+    readonly property var ccDefault: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "lock", "stagemanager", "liquidglass", "airdrop", "display", "sound"]
     // the control's definition with the size picked for it (the default when none is saved, or when the saved one isn't allowed any more)
     function ccDef(id) {
         for (var i = 0; i < ccCatalog.length; i++) {
@@ -995,6 +1042,11 @@ Scope {
                 circ(7.2, 9.2, 4.5); ctx.stroke();
                 circ(11.0, 8.8, 4.2); ctx.stroke();
                 line(4.8, 6.2, 6.4, 4.8);
+            } else if (k === "airdrop") {
+                // Concentric AirDrop radar arcs + center dot
+                ctx.beginPath(); ctx.arc(9, 10.5, 6.5, PI * 0.78, PI * 0.22, false); ctx.stroke();
+                ctx.beginPath(); ctx.arc(9, 10.5, 4.0, PI * 0.78, PI * 0.22, false); ctx.stroke();
+                circ(9, 10.5, 1.3); ctx.fill();
             } else if (k === "gamepad") {
                 // game controller: rounded body, d-pad, two buttons
                 ctx.beginPath();
@@ -4263,6 +4315,11 @@ Scope {
                 var cgl = root.ccControls.slice();
                 if (cgl.indexOf("liquidglass") < 0) { var si = cgl.indexOf("stagemanager"); cgl.splice(si >= 0 ? si + 1 : cgl.length, 0, "liquidglass"); root.ccControls = cgl; }
             }
+            if (!root.ccMigAirDrop) {
+                root.ccMigAirDrop = true;
+                var cal = root.ccControls.slice();
+                if (cal.indexOf("airdrop") < 0) { var li = cal.indexOf("lock"); cal.splice(li >= 0 ? li + 1 : cal.length, 0, "airdrop"); root.ccControls = cal; }
+            }
             if (root.hub) root.hub.liquidGlassEnabled = root.liquidGlassEnabled;
             root.barStyle = root.liquidGlassEnabled ? "liquid" : "blur";
             root.barGlass = root.liquidGlassEnabled;
@@ -4270,7 +4327,7 @@ Scope {
             inputApplyT.restart();
             if (root.barStyle === "liquid") root.startGlass();
         }
-        onLoadFailed: { root.ccMigRec = true; root.ccMigGlass = true; root.settingsReady = true; if (root.barStyle === "liquid") root.startGlass(); }
+        onLoadFailed: { root.ccMigRec = true; root.ccMigGlass = true; root.ccMigAirDrop = true; root.settingsReady = true; if (root.barStyle === "liquid") root.startGlass(); }
     }
 
     // ═════════════ LIQUID GLASS BACKEND (same pipeline as macdock) ═════════════
@@ -4307,9 +4364,8 @@ Scope {
     readonly property var wallpaperMap: hub ? hub.wallpaperMap : ({})
     Binding { target: root.hub; property: "barWantsWallpaper"; value: root.liquidActive }
     function wallpaperFor(screenName) {
-        var p = wallpaperPath !== "" ? wallpaperPath
-              : (wallpaperMap["wallpaper.monitors." + screenName] || wallpaperMap["wallpaper.last"]
-                 || wallpaperMap["wallpaper.default"] || "");
+        var p = wallpaperMap["wallpaper.monitors." + screenName] || wallpaperMap["wallpaper.last"]
+              || wallpaperMap["wallpaper.default"] || "";
         if (p.indexOf("~/") === 0) p = Quickshell.env("HOME") + p.substring(1);
         return p;
     }
@@ -8317,8 +8373,8 @@ Scope {
                     property real openT: opening ? 1 : 0
                     Behavior on openT {
                         NumberAnimation {
-                            duration: cc.opening ? 520 : 150
-                            easing.type: cc.opening ? Easing.OutBack : Easing.OutCubic
+                            duration: !root.ccAnimate ? 110 : (cc.opening ? 520 : 150)
+                            easing.type: (root.ccAnimate && cc.opening) ? Easing.OutBack : Easing.OutCubic
                             easing.overshoot: 1.5
                         }
                     }
@@ -8462,6 +8518,7 @@ Scope {
                         case "lock": return cLock;
                         case "stagemanager": return cStageManager;
                         case "liquidglass": return cLiquidGlass;
+                        case "airdrop": return cAirDrop;
                         case "darkmode": return cDark;
                         case "nowplaying": return cNowPlaying;
                         case "display": return cDisplay;
@@ -8605,6 +8662,20 @@ Scope {
                             title: I18n.tr("Liquid Glass")
                             subtitle: root.liquidGlassEnabled ? I18n.tr("On") : I18n.tr("Off")
                             onClicked: root.liquidGlassEnabled = !root.liquidGlassEnabled
+                        }
+                    }
+                    Component {
+                        id: cAirDrop
+                        CCButton {
+                            t: ccPal; gx: ccg
+                            on: !!(root.hub && root.hub.airdrop && root.hub.airdrop.receiving)
+                            kind: "airdrop"
+                            title: I18n.tr("AirDrop")
+                            subtitle: I18n.tr("LocalSend")
+                            onClicked: {
+                                ui.pop = "";
+                                if (root.hub && root.hub.airdrop) root.hub.airdrop.open();
+                            }
                         }
                     }
                     Component {
