@@ -1,16 +1,25 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import Quickshell.Services.Pam
 import Quickshell.Io
+import "../../../services"
+import "../../../qml/overlay" as GlanceOverlay
 
 PanelWindow {
     id: win
 
     property var hub: null
+    readonly property bool faceEnabled: Settings.values.glanceFaceEnabled !== false
+    readonly property bool fingerprintEnabled: Settings.values.glanceFingerprintEnabled !== false
+    property bool faceIdMode: false
+    property string faceIdState: "idle"
+    property string fprintState: "idle"  // "idle" | "scanning" | "matched" | "nomatch"
+    signal faceIdStateUpdated(string state)
     signal closeRequested()
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -168,10 +177,172 @@ PanelWindow {
         Timer { id: idleTimer; interval: 9000; onTriggered: if (ls.pass.length === 0 && !ls.busy) ls.engaged = false }
         Timer { id: msgTimer; interval: 3500; onTriggered: ls.message = "" }
         Timer { id: closeTimer; interval: 380; onTriggered: win.closeRequested() }
+        Timer {
+            id: failureHoldTimer
+            interval: 5000  // Glance NotchOverlayController.failureHoldDuration = 5s
+            onTriggered: {
+                win.faceIdState = "idle";
+                win.faceIdStateUpdated("idle");
+            }
+        }
+        Timer {
+            id: faceUnlockDelayTimer
+            interval: 350
+            onTriggered: {
+                win.faceIdMode = false;
+                // Keep faceIdState = "success" so unlockanimation.mp4 continues onto home screen!
+                ls.unlock();
+            }
+        }
+        Timer {
+            id: fprintUnlockTimer
+            interval: 350
+            onTriggered: ls.unlock()
+        }
+        Timer {
+            id: fprintRetryTimer
+            interval: 1200
+            onTriggered: {
+                if (win.visible && win.fingerprintEnabled && !ls.leaving && ls.pass.length === 0) {
+                    win.fprintState = "scanning";
+                    fprintProc.running = false;
+                    fprintProc.running = true;
+                }
+            }
+        }
+
+        Process {
+            id: fprintProc
+            running: false
+            command: ["fprintd-verify"]
+            stdout: SplitParser {
+                onRead: function(line) {
+                    if (line.indexOf("verify-match") !== -1) {
+                        win.fprintState = "matched";
+                        win.faceIdMode = false;
+                        glanceBackend.stopScan();
+                        fprintUnlockTimer.restart();
+                    } else if (line.indexOf("verify-no-match") !== -1) {
+                        win.fprintState = "nomatch";
+                        fprintRetryTimer.restart();
+                    }
+                }
+            }
+        }
+
+        // Glance-Linux Face ID backend IPC bridge (.venv/bin/python -m backend.daemon --stdio)
+        Item {
+            id: glanceBackend
+            property bool isLowLight: false
+            property string state: "idle"
+            property bool pendingScan: false
+            signal unlocked(string identityName)
+
+            function startScan() {
+                if (!daemonProc.running) {
+                    pendingScan = true;
+                    daemonProc.running = true;
+                } else {
+                    pendingScan = false;
+                    daemonProc.write(JSON.stringify({ cmd: "startScan" }) + "\n");
+                }
+            }
+
+            function stopScan() {
+                pendingScan = false;
+                if (daemonProc.running) {
+                    daemonProc.write(JSON.stringify({ cmd: "stopScan" }) + "\n");
+                }
+                isLowLight = false;
+                state = "idle";
+                win.faceIdState = "idle";
+                win.faceIdStateUpdated("idle");
+            }
+
+            onUnlocked: function(identityName) {
+                fprintProc.running = false;
+                win.fprintState = "idle";
+                faceUnlockDelayTimer.restart();
+            }
+
+            Process {
+                id: daemonProc
+                running: true
+                readonly property string repoDir: decodeURIComponent(String(Quickshell.shellDir).replace(/^file:\/\//, ""))
+                workingDirectory: repoDir
+                command: [repoDir + "/.venv/bin/python", "-m", "backend.daemon", "--stdio"]
+                onStarted: {
+                    if (glanceBackend.pendingScan) {
+                        glanceBackend.pendingScan = false;
+                        daemonProc.write(JSON.stringify({ cmd: "startScan" }) + "\n");
+                    }
+                }
+                stdout: SplitParser {
+                    onRead: function(line) {
+                        try {
+                            var msg = JSON.parse(line);
+                            if (msg.event === "stateChanged") {
+                                glanceBackend.state = msg.state || "idle";
+                                win.faceIdState = glanceBackend.state;
+                                win.faceIdStateUpdated(glanceBackend.state);
+                                if (glanceBackend.state === "failed") failureHoldTimer.restart();
+                                else failureHoldTimer.stop();
+                            } else if (msg.event === "lowLightChanged") {
+                                glanceBackend.isLowLight = !!msg.lowLight;
+                            } else if (msg.event === "unlocked") {
+                                glanceBackend.unlocked(msg.identity || "");
+                            }
+                        } catch (e) {}
+                    }
+                }
+            }
+        }
+
+        function startBiometrics() {
+            if (win.faceEnabled) {
+                win.faceIdMode = true;
+                glanceBackend.startScan();
+            }
+            if (win.fingerprintEnabled) {
+                win.fprintState = "scanning";
+                fprintProc.running = false;
+                fprintProc.running = true;
+            }
+        }
+
+        function stopBiometrics() {
+            if (win.faceIdMode) {
+                win.faceIdMode = false;
+                glanceBackend.stopScan();
+            }
+            fprintRetryTimer.stop();
+            fprintProc.running = false;
+            win.fprintState = "idle";
+        }
 
         Component.onCompleted: {
             if (win.hub) win.hub.widgetsWantWallpaper = true;
             ls.forceActiveFocus();
+            if (win.visible) ls.startBiometrics();
+        }
+
+        Component.onDestruction: {
+            fprintRetryTimer.stop();
+            fprintProc.running = false;
+            if (win.faceIdState !== "success") {
+                glanceBackend.stopScan();
+            }
+        }
+
+        Connections {
+            target: win
+            function onVisibleChanged() {
+                if (win.visible) {
+                    ls.startBiometrics();
+                } else {
+                    ls.stopBiometrics();
+                }
+            }
         }
 
         opacity: shown && !leaving ? 1 : 0
@@ -192,6 +363,9 @@ PanelWindow {
 
         Keys.onPressed: function(event) {
             ls.poke();
+            if (win.faceIdMode || win.fprintState === "scanning") {
+                ls.stopBiometrics();
+            }
             if (event.key === Qt.Key_CapsLock) capsSoon.restart();
             if (ls.busy || ls.leaving) { event.accepted = true; return; }
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -215,6 +389,13 @@ PanelWindow {
 
         // ═════════════ BACKDROP SCENE ═════════════
         Rectangle { anchors.fill: parent; color: "#0b0b10" }
+
+        // Glance Edge Light (fades in when isLowLight is true, fades out on unlock)
+        GlanceOverlay.EdgeLight {
+            id: edgeLight
+            z: 45
+            active: glanceBackend.isLowLight && win.faceIdMode && !ls.leaving
+        }
 
         Item {
             id: scene
@@ -1055,11 +1236,58 @@ PanelWindow {
             MorphText {
                 horizontalAlignment: Text.AlignHCenter
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: ls.message !== "" ? ls.message : "Enter your password to unlock"
+                text: ls.message !== "" ? ls.message : (win.fingerprintEnabled ? "Touch ID or Enter Password" : "Enter your password to unlock")
                 color: ls.message !== "" ? Qt.rgba(1, 0.78, 0.76, 0.95) : Qt.rgba(1, 1, 1, 0.55)
                 font.family: ls.fam; font.pixelSize: 12 * ls.u
-                opacity: ls.engaged || ls.message !== "" ? 1 : 0
+                opacity: (ls.engaged || ls.message !== "" || win.fingerprintEnabled) ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 300 } }
+            }
+
+            // Touch ID / Fingerprint Scan Animation (visible when Fingerprint Unlock is enabled)
+            Item {
+                id: touchIdBadge
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 48 * ls.u
+                height: 48 * ls.u
+                visible: win.fingerprintEnabled && win.fprintState !== "idle" && !ls.leaving
+
+                property real shakeX: 0
+                transform: Translate { x: touchIdBadge.shakeX }
+
+                Connections {
+                    target: win
+                    function onFprintStateChanged() {
+                        if (win.fprintState === "nomatch") fpShake.restart();
+                    }
+                }
+                SequentialAnimation {
+                    id: fpShake
+                    NumberAnimation { target: touchIdBadge; property: "shakeX"; to: 8; duration: 55 }
+                    NumberAnimation { target: touchIdBadge; property: "shakeX"; to: -8; duration: 60 }
+                    NumberAnimation { target: touchIdBadge; property: "shakeX"; to: 5; duration: 55 }
+                    NumberAnimation { target: touchIdBadge; property: "shakeX"; to: 0; duration: 70 }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: win.fprintState === "matched" ? Qt.rgba(0.188, 0.82, 0.345, 0.16)
+                         : win.fprintState === "nomatch" ? Qt.rgba(1.0, 0.27, 0.23, 0.16)
+                         : Qt.rgba(0, 0, 0, 0.28)
+                    border.width: 1
+                    border.color: win.fprintState === "matched" ? Qt.rgba(0.188, 0.82, 0.345, 0.55)
+                                : win.fprintState === "nomatch" ? Qt.rgba(1.0, 0.27, 0.23, 0.55)
+                                : Qt.rgba(1, 1, 1, 0.16)
+                    scale: win.fprintState === "matched" ? 1.12 : 1.0
+                    Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.45 } }
+
+                    TouchIdGlyph {
+                        anchors.centerIn: parent
+                        width: parent.width * 0.68
+                        height: parent.height * 0.68
+                        state: win.fprintState
+                    }
+                }
             }
         }
     }
