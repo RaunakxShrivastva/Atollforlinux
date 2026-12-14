@@ -36,6 +36,7 @@ Scope {
     }
 
     // saved settings
+    property bool enabled: true
     property string tempUnit: "C"          // "C" | "F"
     property string locMode: "auto"        // "auto" (IP) | "city"
     property string cityName: ""
@@ -303,6 +304,7 @@ Scope {
 
     // ───────────── persistence ─────────────
     function scheduleSave() { if (ready) saveTimer.restart(); }
+    onEnabledChanged: scheduleSave()
     onTempUnitChanged: { scheduleSave(); refreshSoon(); }
     onLocModeChanged: { scheduleSave(); refreshSoon(); }
     onCityNameChanged: { scheduleSave(); refreshSoon(); }
@@ -316,10 +318,11 @@ Scope {
             var m = wmodel.get(i);
             list.push({ id: m.wid, type: m.wtype, style: m.wstyle, size: m.wsize, mode: m.wmode || "auto", src: m.wsrc || "", x: m.wx, y: m.wy });
         }
-        store.setText(JSON.stringify({ tempUnit: tempUnit, locMode: locMode, cityName: cityName, widgetScale: widgetScale, widgets: list }, null, 2));
+        store.setText(JSON.stringify({ enabled: enabled, tempUnit: tempUnit, locMode: locMode, cityName: cityName, widgetScale: widgetScale, widgets: list }, null, 2));
     }
     function applySettings(o) {
         if (!o || typeof o !== "object") return;
+        if (typeof o.enabled === "boolean") enabled = o.enabled;
         if (o.tempUnit === "C" || o.tempUnit === "F") tempUnit = o.tempUnit;
         if (o.locMode === "auto" || o.locMode === "city") locMode = o.locMode;
         if (typeof o.cityName === "string") cityName = o.cityName;
@@ -702,7 +705,7 @@ Scope {
 
     // ───────────── the desktop layer ─────────────
     Variants {
-        model: (root.ready && Quickshell.screens.length > 0 && (root.widgetCount > 0 || root.editing)) ? [Quickshell.screens[0]] : []
+        model: (root.enabled && root.ready && Quickshell.screens.length > 0 && (root.widgetCount > 0 || root.editing)) ? [Quickshell.screens[0]] : []
 
         PanelWindow {
             id: win

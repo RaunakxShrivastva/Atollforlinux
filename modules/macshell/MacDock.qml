@@ -176,6 +176,27 @@ Scope {
     // "always" = always auto-hide, "never" = always visible and reserves space
     property string hideMode: "smart"
     property bool showTrash: true
+    property bool dockWidgetsEnabled: true
+    property var dockWidgetIds: ["media", "clock", "calendar", "battery", "notes", "pomodoro", "files", "screenshots", "shelf", "liveDraw", "aiUsage", "disk", "github"]
+    property var dockWidgetWide: ({ clock: true, calendar: true })
+    property bool widgetsMode: false
+    property bool widgetPopupOpen: false
+    onDockWidgetsEnabledChanged: if (!dockWidgetsEnabled) widgetsMode = false
+    function hasDockWidget(id) {
+        return Array.isArray(dockWidgetIds) && dockWidgetIds.indexOf(id) >= 0;
+    }
+    function toggleDockWidget(id, on) {
+        var cur = Array.isArray(dockWidgetIds) ? dockWidgetIds.slice() : [];
+        var idx = cur.indexOf(id);
+        if (on && idx < 0) cur.push(id);
+        else if (!on && idx >= 0) cur.splice(idx, 1);
+        dockWidgetIds = cur;
+    }
+    function setDockWidgetWide(kind, wide) {
+        var m = Object.assign({}, dockWidgetWide || {});
+        m[kind] = !!wide;
+        dockWidgetWide = m;
+    }
     // the Clock window draws Liquid Glass when the shader is built and Game Mode is off
     readonly property bool settingsGlass: glassState === "ready" && !(bar && bar.gaming)
     property string fontFamily: "Inter Variable"  // "Inter" (one variable font file; falls back to the system font if missing)
@@ -2504,6 +2525,68 @@ Scope {
                         SSwitch { t: pal; checked: root.showTrash; onToggled: v => root.showTrash = v }
                     }
                 }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Widgets Deck") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("2-finger swipe & right-click Widgets")
+                        subtitle: I18n.tr("Slide between Apps and Liquid Glass Widgets directly inside the Dock")
+                        SSwitch { t: pal; checked: root.dockWidgetsEnabled; onToggled: v => root.dockWidgetsEnabled = v }
+                    }
+                    SRow {
+                        t: pal
+                        visible: root.dockWidgetsEnabled
+                        title: I18n.tr("Switch Dock view now")
+                        subtitle: root.widgetsMode ? I18n.tr("Currently showing Widgets") : I18n.tr("Currently showing Apps")
+                        SButton {
+                            t: pal
+                            text: root.widgetsMode ? I18n.tr("Show Apps") : I18n.tr("Show Widgets")
+                            onClicked: root.widgetsMode = !root.widgetsMode
+                        }
+                    }
+                    Repeater {
+                        model: root.dockWidgetsEnabled ? [
+                            { id: "media",       name: "Media Player" },
+                            { id: "clock",       name: "Clock" },
+                            { id: "calendar",    name: "Calendar" },
+                            { id: "battery",     name: "Battery" },
+                            { id: "notes",       name: "Sticky Notes" },
+                            { id: "pomodoro",    name: "Pomodoro" },
+                            { id: "timer",       name: "Timer" },
+                            { id: "stopwatch",   name: "Stopwatch" },
+                            { id: "files",       name: "Files" },
+                            { id: "shelf",       name: "Shelf (Drag & Drop)" },
+                            { id: "screenshots", name: "Screenshots" },
+                            { id: "send",        name: "Send (LocalSend / KDE Connect)" },
+                            { id: "github",      name: "GitHub Streak" },
+                            { id: "aiUsage",     name: "AI Plan Usage" },
+                            { id: "disk",        name: "Disk Usage" },
+                            { id: "weather",     name: "Weather" },
+                            { id: "tasks",       name: "Tasks" },
+                            { id: "sports",      name: "Sports" },
+                            { id: "liveDraw",    name: "Draw on Screen" },
+                            { id: "colorPicker", name: "Color Picker" },
+                            { id: "clipboard",   name: "Clipboard" },
+                            { id: "water",       name: "Water Tracker" },
+                            { id: "tools",       name: "Quick Tools" },
+                            { id: "converter",   name: "Unit Converter" },
+                            { id: "favorites",   name: "Favorites" },
+                            { id: "search",      name: "Search" }
+                        ] : []
+                        delegate: SRow {
+                            required property var modelData
+                            t: pal
+                            title: I18n.tr(modelData.name)
+                            SSwitch {
+                                t: pal
+                                checked: root.hasDockWidget(modelData.id)
+                                onToggled: v => root.toggleDockWidget(modelData.id, v)
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -4747,12 +4830,13 @@ Scope {
         darkMode = true; glassOpacity = 0.42; glassBlur = 5; glassLiquid = 1.0; dockStyle = "liquid"; accent = "#0a84ff"; fontFamily = "Inter Variable";
         hideMode = "smart"; hideDelay = 450; monitor = "";
         showTrash = true; showLabels = true; showIndicators = true; bounceOnLaunch = true; showThumbs = true; windowCapture = true;
+        dockWidgetsEnabled = true; dockWidgetIds = ["clock", "media", "battery", "calendar", "weather", "utilities"]; widgetsMode = false;
     }
 
     // ── settings persistence (~/.config/macdock/settings.json) ──
     readonly property string settingsSig: [dockEnabled, windowsFloat, minimizeEffect, minimizeSecs, cursorTheme, cursorSize, iconStyle, iconTint, hotspotSsid, hotspotPass, hotspotBand, iconSizePref, magnification, magnificationEnabled, spacing, margin,
         cornerRadius, darkMode, glassOpacity, glassBlur, glassLiquid, dockStyle, wallpaperPath, String(accent), fontFamily, hideMode, hideDelay, monitor,
-        showTrash, showLabels, showIndicators, bounceOnLaunch, showThumbs, windowCapture].join("|")
+        showTrash, showLabels, showIndicators, bounceOnLaunch, showThumbs, windowCapture, dockWidgetsEnabled, JSON.stringify(dockWidgetIds), JSON.stringify(dockWidgetWide)].join("|")
     property bool settingsReady: false
     onSettingsSigChanged: if (settingsReady) saveTimer.restart()
     // a setting changed, not an app closing: rebuild without playing the "closed" animation
@@ -4772,7 +4856,8 @@ Scope {
             accent: String(accent), fontFamily: fontFamily,
             hideMode: hideMode, hideDelay: hideDelay, monitor: monitor,
             showTrash: showTrash, showLabels: showLabels, showIndicators: showIndicators,
-            bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, windowCapture: windowCapture
+            bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, windowCapture: windowCapture,
+            dockWidgetsEnabled: dockWidgetsEnabled, dockWidgetIds: dockWidgetIds, dockWidgetWide: dockWidgetWide
         };
         settingsStore.setText(JSON.stringify(o, null, 2));
     }
@@ -4782,6 +4867,7 @@ Scope {
         var keys = ["dockEnabled", "windowsFloat", "shortcuts", "hyprBinds", "pinnedFolders", "desktopIcons", "iconMode", "magnification", "magnificationEnabled", "spacing", "margin", "cornerRadius",
                     "darkMode", "glassOpacity", "dockStyle", "wallpaperPath", "glassDebug", "glassRim", "glassGrain", "glassLiquid", "glassBlur", "accent", "fontFamily", "hideMode", "hideDelay", "monitor",
                     "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "windowCapture", "pinMigTahoe",
+                    "dockWidgetsEnabled", "dockWidgetIds", "dockWidgetWide",
                     "hotspotSsid", "hotspotPass", "hotspotBand", "minimizeEffect", "minimizeSecs", "iconStyle", "iconTint", "cursorTheme", "cursorSize"];
         for (var i = 0; i < keys.length; i++) {
             if (o[keys[i]] === undefined) continue;
@@ -5119,6 +5205,12 @@ Scope {
             } });
         }
         
+        if (root.dockWidgetsEnabled) {
+            m.push({ kind: "sep" });
+            m.push({ kind: "item",
+                     label: root.widgetsMode ? I18n.tr("Switch to Apps") : I18n.tr("Switch to Widgets"),
+                     run: function () { root.widgetsMode = !root.widgetsMode; } });
+        }
         m.push({ kind: "sep" });
         m.push({ kind: "item", label: I18n.tr("Settings\u2026"), run: function() { root.openPrefs(); } });
 
@@ -5771,7 +5863,7 @@ Scope {
                     onFinished: { ui.tearItem = null; ui.tearAddr = ""; }
                 }
 
-                readonly property bool tucked: wantsHide && !revealed && !menuOpen && !dragging && !tearing
+                readonly property bool tucked: wantsHide && !revealed && !menuOpen && !dragging && !tearing && !root.widgetPopupOpen
                 readonly property real refLeft: (width - root.totalW0) / 2
                 readonly property real activeTop: height - root.margin - root.bgHeight
                                                   - root.iconSize * (root.effMag - 1) - 12
@@ -5939,11 +6031,39 @@ Scope {
 
                 Item {
                     id: dock
-                    width: row.width + root.hPad * 2
+                    readonly property real targetWidth: (root.dockWidgetsEnabled && root.widgetsMode)
+                        ? Math.min(ui.width - 24, Math.max(220, widgetsStrip.implicitWidth + root.hPad * 2))
+                        : (row.width + root.hPad * 2)
+                    width: targetWidth
+                    Behavior on width { NumberAnimation { duration: 360; easing.type: Easing.OutQuint } }
                     height: root.bgHeight
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: ui.height - root.margin - height + (ui.tucked ? height + root.margin + 6 : 0)
                     Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+                    property bool swipeLocked: false
+                    Timer { id: swipeCooldown; interval: 380; onTriggered: dock.swipeLocked = false }
+                    WheelHandler {
+                        enabled: root.dockWidgetsEnabled
+                        orientation: Qt.Horizontal
+                        acceptedDevices: PointerDevice.AllDevices
+                        onWheel: event => {
+                            if (dock.swipeLocked) return;
+                            var dx = Math.abs(event.pixelDelta.x) > 0 ? event.pixelDelta.x : (event.angleDelta.x / 6);
+                            if (Math.abs(dx) < 8) return;
+                            if (dx < -8 && !root.widgetsMode) {
+                                root.widgetsMode = true;
+                                dock.swipeLocked = true;
+                                swipeCooldown.restart();
+                                event.accepted = true;
+                            } else if (dx > 8 && root.widgetsMode) {
+                                root.widgetsMode = false;
+                                dock.swipeLocked = true;
+                                swipeCooldown.restart();
+                                event.accepted = true;
+                            }
+                        }
+                    }
 
                     // ── Apple Liquid Glass: real-time refraction of the backdrop (see liquidglass.frag) ──
                     Loader {
@@ -6061,11 +6181,48 @@ Scope {
                         }
                     }
 
+                    DockWidgetsStrip {
+                        id: widgetsStrip
+                        hub: root.hub
+                        dockWindow: win
+                        darkMode: root.darkMode
+                        fontFamily: root.fontFamily
+                        accent: root.accent
+                        dockHeight: dock.height
+                        iconSize: root.iconSize
+                        width: Math.min(dock.width - root.hPad * 2, implicitWidth)
+                        height: dock.height - 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: (dock.width - width) / 2 + ((root.dockWidgetsEnabled && root.widgetsMode) ? 0 : 90)
+                        opacity: (root.dockWidgetsEnabled && root.widgetsMode) ? 1.0 : 0.0
+                        visible: opacity > 0.01
+                        enabled: root.dockWidgetsEnabled && root.widgetsMode
+                        Behavior on x { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
+                        Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                        onSwitchToApps: root.widgetsMode = false
+                        onOpenSettings: root.openPrefs()
+                        onPopupHoldChanged: held => { root.widgetPopupOpen = held; }
+                        onContextMenuRequested: cx => {
+                            ui.menuCx = cx;
+                            ui.menuModel = [
+                                { kind: "item", label: I18n.tr("Switch to Apps"), run: function () { root.widgetsMode = false; } },
+                                { kind: "sep" },
+                                { kind: "item", label: I18n.tr("Settings\u2026"), run: function () { root.openPrefs(); } }
+                            ];
+                            ui.menuItem = { kind: "widgets" };
+                        }
+                    }
+
                     Row {
                         id: row
                         spacing: root.spacing
                         height: root.iconSize
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        x: (dock.width - width) / 2 + ((root.dockWidgetsEnabled && root.widgetsMode) ? -90 : 0)
+                        opacity: (root.dockWidgetsEnabled && root.widgetsMode) ? 0.0 : 1.0
+                        visible: opacity > 0.01
+                        enabled: !(root.dockWidgetsEnabled && root.widgetsMode)
+                        Behavior on x { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
+                        Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: root.bottomPad
 
