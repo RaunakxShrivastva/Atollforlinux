@@ -7,18 +7,24 @@ export QML2_IMPORT_PATH="/home/raunakxshrivastva/.config/quickshell:${ATOLL_DIR}
 
 case "$1" in
     start)
-        if pgrep -f "quickshell.*-p $ATOLL_DIR/shell.qml" > /dev/null; then
+        if pgrep -xa quickshell | grep -qF "$ATOLL_DIR/shell.qml"; then
             echo "Atoll is already running."
             exit 0
         fi
         echo "Starting Atoll Dynamic Island for Linux..."
-        quickshell --no-duplicate --daemonize -p "$ATOLL_DIR/shell.qml"
+        if command -v systemd-run >/dev/null 2>&1; then
+            systemctl --user reset-failed atoll-shell.service >/dev/null 2>&1 || true
+            systemd-run --user --unit=atoll-shell --collect \
+                -E QML2_IMPORT_PATH="$QML2_IMPORT_PATH" \
+                quickshell -p "$ATOLL_DIR/shell.qml" >/dev/null 2>&1
+        else
+            setsid -f quickshell -p "$ATOLL_DIR/shell.qml" >/tmp/atoll-quickshell.log 2>&1
+        fi
         echo "Atoll started."
         ;;
     stop)
         echo "Stopping Atoll Dynamic Island..."
-        # Only Atoll's own instance - never every quickshell on the system
-        # (that would also kill the desktop shell, e.g. the Ryoku bar).
+        systemctl --user stop atoll-shell.service >/dev/null 2>&1 || true
         pkill -9 -f "quickshell.*-p $ATOLL_DIR/shell.qml" || true
         echo "Atoll stopped."
         ;;
@@ -28,7 +34,7 @@ case "$1" in
         "$0" start
         ;;
     status)
-        if pgrep -f "quickshell.*-p $ATOLL_DIR/shell.qml" > /dev/null; then
+        if pgrep -xa quickshell | grep -qF "$ATOLL_DIR/shell.qml"; then
             echo "Atoll for Linux is RUNNING."
         else
             echo "Atoll for Linux is STOPPED."

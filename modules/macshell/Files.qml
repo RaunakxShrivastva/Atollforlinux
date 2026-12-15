@@ -29,10 +29,26 @@ Scope {
         picker.running = true;
     }
     function chooseFiles(cb, label, start) {
-        pick(["--title", label || "Open", "--multiple", "--separate-output", "--getopenfilename", start || home], cb);
+        pickCb = cb;
+        picker.running = false;
+        picker.command = ["sh", "-c",
+            "if command -v kdialog >/dev/null 2>&1; then "
+            + "exec kdialog --title \"$1\" --multiple --separate-output --getopenfilename \"$2\"; "
+            + "elif command -v zenity >/dev/null 2>&1; then "
+            + "exec zenity --file-selection --multiple --separator='\\n' --title=\"$1\" --filename=\"$2/\"; "
+            + "fi", "sh", label || "Open", start || home];
+        picker.running = true;
     }
     function chooseFolder(cb, label, start) {
-        pick(["--title", label || "Choose a Folder", "--getexistingdirectory", start || home], cb);
+        pickCb = cb;
+        picker.running = false;
+        picker.command = ["sh", "-c",
+            "if command -v kdialog >/dev/null 2>&1; then "
+            + "exec kdialog --title \"$1\" --getexistingdirectory \"$2\"; "
+            + "elif command -v zenity >/dev/null 2>&1; then "
+            + "exec zenity --file-selection --directory --title=\"$1\" --filename=\"$2/\"; "
+            + "fi", "sh", label || "Choose a Folder", start || home];
+        picker.running = true;
     }
     Process {
         id: picker

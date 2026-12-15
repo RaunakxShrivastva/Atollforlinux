@@ -31,8 +31,39 @@ Scope {
     property bool receiving: true
     property bool ready: false
     onReceivingChanged: if (!receiving) ready = false
-    property var incoming: null             // { session, from, files, size }
+    property var incoming: null             // { session, from, fingerprint, files, size, preview }
     property var landed: []                 // names of files that just arrived
+    property string lastReceivedPath: ""    // full path of last received file for click-to-open
+    property var trustedFps: []             // fingerprints that auto-accept without asking
+    property string pendingText: ""         // staged text / URL to send
+    property bool textModalOpen: false
+
+    FileView {
+        id: trustedStore
+        path: root.home + "/.config/macshell/airdrop-trusted.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                var a = JSON.parse(text());
+                if (Array.isArray(a)) root.trustedFps = a;
+            } catch (e) {}
+        }
+    }
+    function isTrusted(fp) {
+        return fp && fp !== "" && root.trustedFps.indexOf(fp) >= 0;
+    }
+    function trustAndAccept() {
+        if (!incoming) return;
+        var fp = incoming.fingerprint || "";
+        if (fp !== "" && !isTrusted(fp)) {
+            var next = root.trustedFps.slice();
+            next.push(fp);
+            root.trustedFps = next;
+            trustedStore.setText(JSON.stringify(next, null, 2));
+        }
+        answer(true);
+    }
+
     Process {
         id: serveProc
         running: root.receiving
@@ -46,10 +77,19 @@ Scope {
                 try { d = JSON.parse(t); } catch (e) { return; }
                 if (d.event === "ready") { root.ready = true; }
                 else if (d.event === "device") root.addPeer(d);
-                else if (d.event === "ask") { root.incoming = d; if (root.bar) root.bar.playSound("pop", 0.8); win.visible = true; win.raise(); }
+                else if (d.event === "ask") {
+                    if (d.fingerprint && root.isTrusted(d.fingerprint)) {
+                        serveProc.write("accept " + d.session + "\n");
+                    } else {
+                        root.incoming = d;
+                        if (root.bar) root.bar.playSound("pop", 0.8);
+                        win.visible = true; win.raise();
+                    }
+                }
                 else if (d.event === "accepted" || d.event === "declined") { root.incoming = null; }
                 else if (d.event === "received") {
                     root.landed = root.landed.concat([d.file]).slice(-4);
+                    if (d.path) root.lastReceivedPath = d.path;
                     landedT.restart();
                     if (root.bar) root.bar.playSound("tink", 0.7);
                     Quickshell.execDetached(["sh", "-c", "notify-send -a AirDrop 'AirDrop' \"$1 saved to Downloads\"", "sh", d.file]);
@@ -147,19 +187,23 @@ Scope {
     property var lastFiles: ({})            // fingerprint -> files, so tapping a failed device tries again
     property string hint: ""                // the longer reason under the radar when a send fails
     property bool failedOnce: false
-    function sendTo(peer, files) {
-        if (!files || files.length === 0) return;
+    function sendTo(peer, files, textOverride) {
+        var txt = textOverride !== undefined ? textOverride : "";
+        if ((!files || files.length === 0) && txt === "") return;
         if (sendProc.running) return;
-        var lf = Object.assign({}, lastFiles); lf[peer.fingerprint] = files; lastFiles = lf;
+        if (files && files.length > 0) {
+            var lf = Object.assign({}, lastFiles); lf[peer.fingerprint] = files; lastFiles = lf;
+        }
         hint = ""; failedOnce = false;
         setPeer(peer.fingerprint, "sending", "Connecting…");
         sendingTo = peer.fingerprint;
         sendAlias = peer.alias;
-        // use the scheme the device announced (recent LocalSend builds are HTTPS); the helper checks it is
-        // really there first, falls back to the other scheme, and finds it again by fingerprint if it moved
-        sendProc.command = ["python3", "-I", helper, "send", peer.ip, String(peer.port),
-                            "--protocol", peer.protocol === "https" ? "https" : "http",
-                            "--fingerprint", peer.fingerprint].concat(files);
+        var cmd = ["python3", "-I", helper, "send", peer.ip, String(peer.port),
+                   "--protocol", peer.protocol === "https" ? "https" : "http",
+                   "--fingerprint", peer.fingerprint];
+        if (txt !== "") cmd = cmd.concat(["--text", txt]);
+        if (files && files.length > 0) cmd = cmd.concat(files);
+        sendProc.command = cmd;
         sendProc.running = true;
     }
     property string sendAlias: ""
@@ -236,8 +280,14 @@ Scope {
     // clicking someone sends whatever is waiting, or asks you for files when nothing is
     function handOff(peer) {
         // a failed device: tapping it sends the same files again
-        if (peer.state === "error" && pending.length === 0 && lastFiles[peer.fingerprint]) {
+        if (peer.state === "error" && pending.length === 0 && pendingText === "" && lastFiles[peer.fingerprint]) {
             sendTo(peer, lastFiles[peer.fingerprint]);
+            return;
+        }
+        if (pendingText !== "") {
+            var t = pendingText;
+            pendingText = "";
+            sendTo(peer, [], t);
             return;
         }
         if (pending.length > 0) {
@@ -654,13 +704,21 @@ Scope {
                             spacing: 10
                             topPadding: 6
                             Rectangle {
-                                width: 110; height: 30; radius: 8
+                                width: 92; height: 30; radius: 8
                                 color: pal.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.07)
                                 Text { anchors.centerIn: parent; text: "Decline"; color: pal.text; font.family: root.fam; font.pixelSize: 12 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.answer(false) }
                             }
                             Rectangle {
-                                width: 110; height: 30; radius: 8
+                                visible: !!(root.incoming && root.incoming.fingerprint)
+                                width: 96; height: 30; radius: 8
+                                color: pal.dark ? Qt.rgba(0.19, 0.82, 0.35, 0.24) : Qt.rgba(0.19, 0.82, 0.35, 0.18)
+                                border.width: 1; border.color: "#30D158"
+                                Text { anchors.centerIn: parent; text: "Always"; color: "#30D158"; font.family: root.fam; font.pixelSize: 12; font.weight: Font.Medium }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.trustAndAccept() }
+                            }
+                            Rectangle {
+                                width: 92; height: 30; radius: 8
                                 color: root.accent
                                 Text { anchors.centerIn: parent; text: "Accept"; color: "white"; font.family: root.fam; font.pixelSize: 12; font.weight: Font.DemiBold }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.answer(true) }
@@ -669,21 +727,93 @@ Scope {
                     }
                 }
             }
-            // what just arrived
+            // what just arrived (click to open in Finder / Downloads)
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 76
-                width: Math.min(parent.width - 40, landedText.implicitWidth + 28); height: 28; radius: 14
-                color: pal.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.07)
+                width: Math.min(parent.width - 40, landedText.implicitWidth + 32); height: 28; radius: 14
+                color: landedMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.25) : (pal.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.07))
+                border.width: landedMa.containsMouse ? 1 : 0; border.color: root.accent
                 visible: opacity > 0.01
                 opacity: root.landed.length > 0 ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 300 } }
                 Text {
                     id: landedText
                     anchors.centerIn: parent
-                    text: root.landed.length > 0 ? "Saved to Downloads: " + root.landed.join(", ") : ""
+                    text: root.landed.length > 0 ? "Saved to Downloads: " + root.landed.join(", ") + "  ↗" : ""
                     color: pal.text2; font.family: root.fam; font.pixelSize: 11
                 }
+                MouseArea {
+                    id: landedMa
+                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        var target = root.lastReceivedPath !== "" ? root.lastReceivedPath : (root.home + "/Downloads");
+                        if (root.hub && root.hub.openPath) root.hub.openPath(target);
+                        else Quickshell.execDetached(["xdg-open", root.home + "/Downloads"]);
+                    }
+                }
+            }
+
+            // Text / URL Share Modal
+            Item {
+                anchors.fill: parent
+                z: 45
+                visible: root.textModalOpen
+                Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.48); MouseArea { anchors.fill: parent; onClicked: root.textModalOpen = false } }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 380; height: 210; radius: 14
+                    color: pal.dark ? "#232325" : "#FFFFFF"
+                    border.width: 1; border.color: pal.sep
+                    Column {
+                        anchors.fill: parent; anchors.margins: 16; spacing: 10
+                        Text { text: "Send Text or Link"; color: pal.text; font.family: root.fam; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Rectangle {
+                            width: parent.width; height: 106; radius: 8
+                            color: pal.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05)
+                            border.width: 1; border.color: pal.sep
+                            TextEdit {
+                                id: textInput
+                                anchors.fill: parent; anchors.margins: 10
+                                color: pal.text; font.family: root.fam; font.pixelSize: 13
+                                wrapMode: TextEdit.Wrap
+                                selectByMouse: true
+                            }
+                        }
+                        Row {
+                            anchors.right: parent.right; spacing: 8
+                            Rectangle {
+                                width: 84; height: 28; radius: 8
+                                color: pal.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.07)
+                                Text { anchors.centerIn: parent; text: "Cancel"; color: pal.text; font.family: root.fam; font.pixelSize: 12 }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.textModalOpen = false }
+                            }
+                            Rectangle {
+                                width: 108; height: 28; radius: 8; color: root.accent
+                                Text { anchors.centerIn: parent; text: "Stage Text"; color: "white"; font.family: root.fam; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        var val = textInput.text.trim();
+                                        if (val !== "") { root.pending = []; root.pendingText = val; }
+                                        root.textModalOpen = false;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Process {
+                    id: clipProc
+                    command: ["sh", "-c", "wl-paste -n 2>/dev/null || xclip -o -selection clipboard 2>/dev/null"]
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            var t = text.trim();
+                            if (t !== "" && textInput.text === "") textInput.text = t;
+                        }
+                    }
+                }
+                onVisibleChanged: if (visible) { textInput.text = root.pendingText; clipProc.running = true; textInput.forceActiveFocus(); }
             }
 
             // clicking anywhere else closes the discoverability pop-up
@@ -729,8 +859,72 @@ Scope {
                 Rectangle { width: parent.width; height: 1; color: pal.sep }
                 Text {
                     x: 20; y: 14
-                    text: "Allow me to be discovered by:"
-                    color: pal.text2; font.family: root.fam; font.pixelSize: 12
+                    text: root.pendingText !== ""
+                        ? "Text ready — click a device to send"
+                        : (root.pending.length > 0
+                            ? ("Ready to send " + root.pending.length + " file" + (root.pending.length > 1 ? "s" : "") + " — click a device")
+                            : "Allow me to be discovered by:")
+                    color: (root.pending.length > 0 || root.pendingText !== "") ? root.accent : pal.text2; font.family: root.fam; font.pixelSize: 12
+                }
+                // Footer action buttons: Text…, Folder…, Files… (positioned cleanly to the left of Search Again)
+                Row {
+                    anchors.right: searchAgainBtn.left; anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    Rectangle {
+                        width: textBtnTxt.implicitWidth + 18; height: 28; radius: 8
+                        color: textBtnMa.containsMouse ? pal.sep : (pal.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.07))
+                        Text { id: textBtnTxt; anchors.centerIn: parent; text: "Text\u2026"; color: pal.text; font.family: root.fam; font.pixelSize: 12 }
+                        MouseArea {
+                            id: textBtnMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.textModalOpen = true
+                        }
+                    }
+
+                    Rectangle {
+                        width: folderBtnTxt.implicitWidth + 18; height: 28; radius: 8
+                        color: folderBtnMa.containsMouse ? pal.sep : (pal.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.07))
+                        Text { id: folderBtnTxt; anchors.centerIn: parent; text: "Folder\u2026"; color: pal.text; font.family: root.fam; font.pixelSize: 12 }
+                        MouseArea {
+                            id: folderBtnMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.hub && root.hub.finder && root.hub.finder.chooseFolder) {
+                                    root.hub.finder.chooseFolder(function (dirs) {
+                                        if (dirs && dirs.length > 0) { root.pendingText = ""; root.pending = dirs; }
+                                    }, "Send Folder with AirDrop");
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: chooseTxt.implicitWidth + 20; height: 28; radius: 8
+                        color: chooseMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.9) : root.accent
+                        Text {
+                            id: chooseTxt
+                            anchors.centerIn: parent
+                            text: root.pending.length > 0 ? "Change Files\u2026" : "Files\u2026"
+                            color: "white"
+                            font.family: root.fam; font.pixelSize: 12; font.weight: Font.Medium
+                        }
+                        MouseArea {
+                            id: chooseMa
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.hub && root.hub.finder && root.hub.finder.chooseFiles) {
+                                    root.hub.finder.chooseFiles(function (files) {
+                                        if (files && files.length > 0) { root.pendingText = ""; root.pending = files; }
+                                    }, "Send with AirDrop");
+                                } else {
+                                    pickProc.running = false;
+                                    root.pickFor = null;
+                                    pickProc.command = ["sh", "-c", "zenity --file-selection --multiple --separator='\\n' --title='Send with AirDrop' 2>/dev/null"];
+                                    pickProc.running = true;
+                                }
+                            }
+                        }
+                    }
                 }
                 // the macOS pop-up: the value, a chevron that turns, and a little menu that springs open
                 Rectangle {
@@ -814,39 +1008,9 @@ Scope {
                         }
                     }
                 }
-                // what is waiting to be sent, and a way to drop it again
                 Rectangle {
-                    anchors.right: parent.right; anchors.rightMargin: 136
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: 28; radius: 14
-                    width: pendText.implicitWidth + 44
-                    color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.16)
-                    border.width: 1; border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.5)
-                    opacity: root.pending.length > 0 ? 1 : 0
-                    visible: opacity > 0.01
-                    scale: root.pending.length > 0 ? 1 : 0.9
-                    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
-                    Text {
-                        id: pendText
-                        x: 12; anchors.verticalCenter: parent.verticalCenter
-                        text: root.pending.length === 1 ? "1 file ready \u2014 pick someone"
-                                                        : root.pending.length + " files ready \u2014 pick someone"
-                        color: root.accent; font.family: root.fam; font.pixelSize: 11; font.weight: Font.DemiBold
-                    }
-                    Text {
-                        anchors.right: parent.right; anchors.rightMargin: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "\u00D7"; color: root.accent; font.family: root.fam; font.pixelSize: 15
-                        MouseArea {
-                            anchors.fill: parent; anchors.margins: -6
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.pending = []
-                        }
-                    }
-                }
-                Rectangle {
-                    anchors.right: parent.right; anchors.rightMargin: 18
+                    id: searchAgainBtn
+                    anchors.right: parent.right; anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
                     width: 104; height: 28; radius: 8
                     color: scanMa.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.9) : root.accent
