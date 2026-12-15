@@ -176,6 +176,8 @@ Scope {
     // "always" = always auto-hide, "never" = always visible and reserves space
     property string hideMode: "smart"
     property bool showTrash: true
+    property bool showDownloads: true
+    RecentFiles { id: recentDownloads }
     property bool dockWidgetsEnabled: true
     property var dockWidgetIds: ["media", "clock", "calendar", "battery", "notes", "pomodoro", "files", "screenshots", "shelf", "liveDraw", "aiUsage", "disk", "github"]
     property var dockWidgetWide: ({ clock: true, calendar: true })
@@ -2524,6 +2526,11 @@ Scope {
                         title: I18n.tr("Show Trash in the Dock")
                         SSwitch { t: pal; checked: root.showTrash; onToggled: v => root.showTrash = v }
                     }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Show Downloads in the Dock")
+                        SSwitch { t: pal; checked: root.showDownloads; onToggled: v => root.showDownloads = v }
+                    }
                 }
 
                 SLabel { t: pal; header: true; text: I18n.tr("Widgets Deck") }
@@ -4829,14 +4836,14 @@ Scope {
         spacing = 6; margin = 6; cornerRadius = 18;
         darkMode = true; glassOpacity = 0.42; glassBlur = 5; glassLiquid = 1.0; dockStyle = "liquid"; accent = "#0a84ff"; fontFamily = "Inter Variable";
         hideMode = "smart"; hideDelay = 450; monitor = "";
-        showTrash = true; showLabels = true; showIndicators = true; bounceOnLaunch = true; showThumbs = true; windowCapture = true;
+        showTrash = true; showDownloads = true; showLabels = true; showIndicators = true; bounceOnLaunch = true; showThumbs = true; windowCapture = true;
         dockWidgetsEnabled = true; dockWidgetIds = ["clock", "media", "battery", "calendar", "weather", "utilities"]; widgetsMode = false;
     }
 
     // ── settings persistence (~/.config/macdock/settings.json) ──
     readonly property string settingsSig: [dockEnabled, windowsFloat, minimizeEffect, minimizeSecs, cursorTheme, cursorSize, iconStyle, iconTint, hotspotSsid, hotspotPass, hotspotBand, iconSizePref, magnification, magnificationEnabled, spacing, margin,
         cornerRadius, darkMode, glassOpacity, glassBlur, glassLiquid, dockStyle, wallpaperPath, String(accent), fontFamily, hideMode, hideDelay, monitor,
-        showTrash, showLabels, showIndicators, bounceOnLaunch, showThumbs, windowCapture, dockWidgetsEnabled, JSON.stringify(dockWidgetIds), JSON.stringify(dockWidgetWide)].join("|")
+        showTrash, showDownloads, showLabels, showIndicators, bounceOnLaunch, showThumbs, windowCapture, dockWidgetsEnabled, JSON.stringify(dockWidgetIds), JSON.stringify(dockWidgetWide)].join("|")
     property bool settingsReady: false
     onSettingsSigChanged: if (settingsReady) saveTimer.restart()
     // a setting changed, not an app closing: rebuild without playing the "closed" animation
@@ -4844,6 +4851,7 @@ Scope {
     Timer { id: skipLeaveOff; interval: 400; onTriggered: root.skipLeave = false }
     function rebuildNow() { skipLeave = true; leaving = ({}); rebuild(); skipLeaveOff.restart(); }
     onShowTrashChanged: { rebuildNow(); if (showTrash) trashCheck(); }
+    onShowDownloadsChanged: rebuildNow()
     onShowThumbsChanged: rebuildNow()
     onWindowCaptureChanged: rebuildNow()
 
@@ -4855,7 +4863,7 @@ Scope {
             glassRim: glassRim, glassGrain: glassGrain, glassLiquid: glassLiquid, glassBlur: glassBlur,
             accent: String(accent), fontFamily: fontFamily,
             hideMode: hideMode, hideDelay: hideDelay, monitor: monitor,
-            showTrash: showTrash, showLabels: showLabels, showIndicators: showIndicators,
+            showTrash: showTrash, showDownloads: showDownloads, showLabels: showLabels, showIndicators: showIndicators,
             bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, windowCapture: windowCapture,
             dockWidgetsEnabled: dockWidgetsEnabled, dockWidgetIds: dockWidgetIds, dockWidgetWide: dockWidgetWide
         };
@@ -4866,7 +4874,7 @@ Scope {
         if (!o || typeof o !== "object") return;
         var keys = ["dockEnabled", "windowsFloat", "shortcuts", "hyprBinds", "pinnedFolders", "desktopIcons", "iconMode", "magnification", "magnificationEnabled", "spacing", "margin", "cornerRadius",
                     "darkMode", "glassOpacity", "dockStyle", "wallpaperPath", "glassDebug", "glassRim", "glassGrain", "glassLiquid", "glassBlur", "accent", "fontFamily", "hideMode", "hideDelay", "monitor",
-                    "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "windowCapture", "pinMigTahoe",
+                    "showTrash", "showDownloads", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "windowCapture", "pinMigTahoe",
                     "dockWidgetsEnabled", "dockWidgetIds", "dockWidgetWide",
                     "hotspotSsid", "hotspotPass", "hotspotBand", "minimizeEffect", "minimizeSecs", "iconStyle", "iconTint", "cursorTheme", "cursorSize"];
         for (var i = 0; i < keys.length; i++) {
@@ -5281,15 +5289,20 @@ Scope {
         for (var wi = 0; wi < winIdList.length; wi++) if (liveWins.indexOf(winIdList[wi].tl) >= 0) keep.push(winIdList[wi]);
         winIdList = keep;
 
-        if (showTrash || winItems.length > 0) {
+        if (showTrash || showDownloads || winItems.length > 0) {
             list.push({ kind: "sep", key: "sep:win" });
             for (var wj = 0; wj < winItems.length; wj++) list.push(winItems[wj]);
         }
-        if (showTrash && winItems.length > 0) list.push({ kind: "sep", key: "sep:trash" });
+        if ((showTrash || showDownloads) && winItems.length > 0) list.push({ kind: "sep", key: "sep:trash" });
         for (var pf = 0; pf < pinnedFolders.length; pf++) {
             var fp = pinnedFolders[pf];
             list.push({ kind: "folder", key: "folder:" + fp, name: fp.split("/").pop(), icon: "folder",
                         path: fp, entry: null, running: false, pinned: true });
+        }
+        if (showDownloads) {
+            var dlPath = (Quickshell.env("HOME") || "") + "/Downloads";
+            list.push({ kind: "folder", key: "folder:downloads", name: I18n.tr("Downloads"), icon: "folder-download",
+                        path: dlPath, entry: null, running: false, pinned: true, special: "downloads" });
         }
         if (showTrash) {
             list.push({ kind: "app", key: "__trash", name: I18n.tr("Trash"), icon: "user-trash",
@@ -6499,135 +6512,56 @@ Scope {
                     }
                 }
 
-                // A folder pinned to the Dock fans its contents up into an arc, the way a macOS stack does: every item
-                // flies out of the icon along the curve, tilting as it goes, and its name fades in underneath it.
-                // Move the pointer away and the fan folds back into the icon by itself.
+                // Golden Gate / Tahoe Downloads Arc Fan: fans recent files up along a circular arc above the folder icon,
+                // with pill labels, drag-and-drop support, keyboard navigation, and "Open in Finder".
                 Item {
                     id: stack
                     z: 55
                     anchors.fill: parent
-                    visible: ui.stackItem !== null || stackT.running
+                    visible: ui.stackItem !== null || fan.spread > 0
                     readonly property bool shown: ui.stackItem !== null
-                    // just above the Dock: only part of the magnification headroom is reserved, so the fan starts at the folder
                     readonly property real baseY: ui.height - root.margin - root.bgHeight - root.iconSize * (root.effMag - 1) * 0.4 - 6
-                    readonly property int n: Math.max(1, root.stackFiles.length)
-                    // the fan always sways to the right, unless the folder sits so close to the right edge
-                    // that the arc would run off the screen
-                    readonly property real lean: (ui.stackCx > ui.width - 260 ? -1 : 1)
-                    readonly property real step: Math.max(48, Math.min(56, (baseY - 40) / (n + 0.6)))
-                    property real t: 0
-                    Behavior on t { NumberAnimation { id: stackT; duration: 460; easing.type: Easing.OutQuint } }
-
-
-                    // Folds itself away when you stop looking at it — but not before you have had a chance to reach it:
-                    // it stays put until the pointer has been over it once, or a couple of seconds have passed.
-                    // Hover is counted on the fan's own items. (It used to be a HoverHandler filling the whole Dock
-                    // layer, so the pointer always counted as "on the fan" and it never folded itself away.)
-                    property int hovers: 0
-                    readonly property bool fanHovered: hovers > 0
-                    property bool everHovered: false
-                    property bool settled: false
                     onShownChanged: {
-                        t = shown ? 1 : 0;
-                        everHovered = false; settled = false; hovers = 0;
-                        if (shown) stackGrace.restart();
-                    }
-                    onFanHoveredChanged: if (fanHovered) everHovered = true
-                    Timer { id: stackGrace; interval: 1800; onTriggered: stack.settled = true }
-                    // "on the Dock" has to be a geometric test: while the fan is open the Dock's input mask covers the
-                    // whole fan, so hh.hovered alone was true everywhere above the Dock and the fan never folded.
-                    readonly property bool onDock: hh.hovered && hh.point.position.y > ui.activeTop
-                    Timer {
-                        id: stackLeave
-                        interval: 500
-                        running: stack.shown && !stack.fanHovered && !stack.onDock && (stack.everHovered || stack.settled)
-                        onTriggered: ui.stackItem = null
+                        if (shown) {
+                            recentDownloads.folder = "file://" + ui.stackItem.path;
+                            Qt.callLater(() => {
+                                recentDownloads.refresh();
+                                fan.showFan();
+                            });
+                        } else if (fan.expanded) {
+                            fan.closeFan();
+                        }
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.AllButtons
-                        onPressed: ui.stackItem = null
+                        onPressed: fan.closeFan()
                     }
-                    Repeater {
-                        model: root.stackFiles
-                        delegate: Item {
-                            id: fanItem
-                            required property var modelData
-                            required property int index
-                            readonly property real delay: index * 0.1
-                            readonly property real p: Math.max(0, Math.min(1, (stack.t - delay) / Math.max(0.0001, 1 - delay)))
-                            readonly property real ease: 1 - Math.pow(1 - p, 3)
-                            // the sway: each step out leans further from the icon, and tilts with it
-                            readonly property real angle: (index / Math.max(1, stack.n - 1)) * 0.62 * stack.lean
-                            // the first item sits just above the folder, then one step per item
-                            readonly property real rr: (12 + stack.step * index) * ease
-                            width: 52; height: 54
-                            x: ui.stackCx - width / 2 + Math.sin(angle) * rr * 0.78
-                            y: stack.baseY - height - rr
-                            opacity: Math.min(1, ease * 1.6)
-                            scale: 0.4 + 0.6 * ease
-                            rotation: angle * 26 * ease
-                            z: stack.n - index
 
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: -4
-                                radius: 11
-                                color: fanMa.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
-                                Behavior on color { ColorAnimation { duration: 140 } }
-                            }
-                            Image {
-                                id: fanIcon
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: 0
-                                width: 40; height: 40
-                                asynchronous: true; cache: true; smooth: true; mipmap: true
-                                sourceSize: Qt.size(80, 80)
-                                fillMode: fanItem.modelData.isImage ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-                                source: fanItem.modelData.isImage ? "file://" + fanItem.modelData.path
-                                      : (fanItem.modelData.isDir ? root.folderIcon : root.iconSrc("text-x-generic"))
-                            }
-                            // the name sits under the icon and travels with it: one motion, not icons first and names after
-                            Item {
-                                id: labelWrap
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: 42
-                                width: parent.width + 26; height: lbl.implicitHeight
-                                readonly property real lp: Math.min(1, fanItem.ease * 1.6)
-                                opacity: lp * (fanMa.containsMouse ? 1 : 0.82)
-                                Behavior on opacity { NumberAnimation { duration: 140 } }
-                                // the icons tilt with the arc, the names stay upright and readable
-                                rotation: -fanItem.rotation
-                                transform: Translate { y: (1 - labelWrap.lp) * 6 }
-                                Text {
-                                    id: lbl
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: parent.width
-                                    horizontalAlignment: Text.AlignHCenter
-                                    elide: Text.ElideMiddle
-                                    text: fanItem.modelData.name
-                                    color: "white"
-                                    font.family: root.fontFamily; font.pixelSize: 10
-                                    style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.6)
-                                }
-                                layer.enabled: labelWrap.lp < 0.98
-                                layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: 1 - labelWrap.lp; autoPaddingEnabled: true }
-                            }
-                            MouseArea {
-                                id: fanMa
-                                anchors.fill: parent; anchors.margins: -4
-                                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onContainsMouseChanged: stack.hovers += containsMouse ? 1 : -1
-                                onClicked: {
-                                    var it = fanItem.modelData;
-                                    ui.stackItem = null;
-                                    if (it.isDir) { if (root.hub && root.hub.finder) root.hub.finder.open(it.path); }
-                                    else if (root.hub && root.hub.openPath) root.hub.openPath(it.path);
-                                    else Quickshell.execDetached(["xdg-open", it.path]);
-                                }
-                            }
+                    DownloadsFan {
+                        id: fan
+                        files: recentDownloads
+                        dark: root.darkMode
+                        fontFamily: root.fontFamily
+                        availableWidth: ui.width
+                        availableHeight: Math.max(240, stack.baseY)
+                        width: implicitWidth
+                        height: implicitHeight
+                        x: Math.max(0, Math.min(ui.width - width, ui.stackCx - width / 2))
+                        y: stack.baseY - height
+                        originX: Math.max(iconSize / 2 + 12, Math.min(width - iconSize / 2 - 12, ui.stackCx - x))
+                        onDraggingChanged: recentDownloads.frozen = dragging
+                        onOpenFile: file => {
+                            Qt.openUrlExternally(file);
+                            fan.closeFan();
                         }
+                        onOpenFolder: {
+                            var target = ui.stackItem ? ui.stackItem.path : ((Quickshell.env("HOME") || "") + "/Downloads");
+                            Quickshell.execDetached(["nautilus", target]);
+                            fan.closeFan();
+                        }
+                        onDismissed: ui.stackItem = null
                     }
                 }
 
