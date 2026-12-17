@@ -65,7 +65,20 @@ Scope {
     property int rev: 0                    // bumped on every change to the list, so Settings bindings can re-evaluate count()
 
     readonly property var styleNames: ({ liquid: "Liquid Glass", normal: "Normal", light: "Light", dark: "Dark" })
-    readonly property var typeNames: ({ weather: "Weather", calendar: "Calendar", clock: "Clock", clock2: "Analog Dial", clock3: "Classic Clock", digitalclock: "Digital Clock", worldclock: "City Digital", timer: "Timer", player: "Player", image: "Image" })
+    readonly property var typeNames: ({ weather: "Weather", calendar: "Calendar", clock: "Clock", clock2: "Analog Dial", clock3: "Classic Clock", digitalclock: "Digital Clock", worldclock: "City Digital", timer: "Timer", player: "Player", image: "Image", resources: "Resources", pomodoro: "Pomodoro", stopwatch: "Stopwatch", quote: "Quote", tasks: "Tasks", notes: "Notes" })
+    readonly property var types: [
+        { type: "weather",   name: "Weather",   hint: "Live forecast",                sizes: ["s", "m", "l"] },
+        { type: "calendar",  name: "Calendar",  hint: "Month & today",                sizes: ["s", "m", "l"] },
+        { type: "clock",     name: "Clock",     hint: "Analog / World clock",         sizes: ["s", "m", "l"] },
+        { type: "player",    name: "Player",    hint: "Now Playing media controls",   sizes: ["s", "m", "l"] },
+        { type: "image",     name: "Image",     hint: "Pinned photo frame",           sizes: ["s", "m", "l"] },
+        { type: "resources", name: "Resources", hint: "Live CPU, RAM & Disk rings",   sizes: ["s", "m", "l"] },
+        { type: "pomodoro",  name: "Pomodoro",  hint: "25m focus / 5m break timer",   sizes: ["s", "m"] },
+        { type: "stopwatch", name: "Stopwatch", hint: "Quick elapsed timer",          sizes: ["s", "m"] },
+        { type: "quote",     name: "Quote",     hint: "Daily minimalist quote",       sizes: ["s", "m"] },
+        { type: "tasks",     name: "Tasks",     hint: "Interactive checklist",        sizes: ["s", "m", "l"] },
+        { type: "notes",     name: "Notes",     hint: "Quick desktop sticky note",    sizes: ["s", "m", "l"] }
+    ]
     readonly property var sizeNames: ({ small: "Small", medium: "Medium", large: "Large" })
     function dims(size) {
         var b = size === "large" ? [375, 385] : (size === "medium" ? [395, 185] : [185, 185]);
@@ -331,7 +344,7 @@ Scope {
             wmodel.clear();
             for (var i = 0; i < o.widgets.length; i++) {
                 var w = o.widgets[i];
-                if (!w || (w.type !== "weather" && w.type !== "calendar" && w.type !== "clock" && w.type !== "player" && w.type !== "image")) continue;
+                if (!w || ["weather", "calendar", "clock", "clock2", "clock3", "digitalclock", "worldclock", "timer", "player", "image", "resources", "pomodoro", "stopwatch", "quote", "tasks", "notes"].indexOf(w.type) < 0) continue;
                 wmodel.append({ wid: String(w.id || ("w" + i)), wtype: w.type,
                                 wstyle: w.type === "image" ? "normal" : (w.type === "clock" || w.type === "player")
                                     ? ((w.style === "light" || w.style === "dark") ? w.style : "liquid")

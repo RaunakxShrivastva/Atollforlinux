@@ -267,6 +267,32 @@ Item {
                 onGlassFailed: host.glassState = "failed"
             }
         }
+        Component {
+            id: lickExtraVisual
+            Item {
+                anchors.fill: parent
+                CardWidget {
+                    anchors.fill: parent
+                    scaleF: host.widgetScale
+                    style: wstyle; size: wsize; mode: wmode
+                    screenX: v.sx; screenY: v.sy
+                    glassReady: host.glassEnabled && host.glassState === "ready"; shaderUrl: "file://" + host.glassShaderOut
+                    wallUrl: host.fileUrl(host.wallpaperFor(v.sname)); wallVideo: host.liveWallVideo; wallPaused: host.liveWallPaused
+                    screenW: v.sw; screenH: v.sh
+                    glassOpacity: host.glassOpacity; glassBlur: host.glassBlur; glassLiquid: host.glassLiquid; glassRim: host.glassRim
+                    borderTint: host.borderTint; glassGrain: host.glassGrain; darkGlass: host.darkGlass; editing: host.editing
+                    onGlassFailed: host.glassState = "failed"
+                }
+                LickExtraWidgets {
+                    anchors.fill: parent
+                    widgetType: wtype
+                    widgetSize: wsize
+                    fontFamily: host.fontFamily
+                    ink: (wstyle === "light" || (wstyle === "normal" && !host.darkGlass)) ? "#1c1c1e" : "#ffffff"
+                    muted: (wstyle === "light" || (wstyle === "normal" && !host.darkGlass)) ? Qt.rgba(0, 0, 0, 0.58) : Qt.rgba(1, 1, 1, 0.62)
+                }
+            }
+        }
         Loader {
             id: visual
             anchors.fill: parent
@@ -278,6 +304,7 @@ Item {
                            : (wtype === "worldclock" ? worldClockVisual
                            : (wtype === "timer" ? timerVisual
                            : (wtype === "player" ? playerVisual
-                           : (wtype === "image" ? imageVisual : weatherVisual))))))))
+                           : (wtype === "image" ? imageVisual
+                           : (["resources", "pomodoro", "stopwatch", "quote", "tasks", "notes"].indexOf(wtype) >= 0 ? lickExtraVisual : weatherVisual)))))))))
         }
 }

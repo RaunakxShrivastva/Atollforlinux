@@ -2533,6 +2533,37 @@ Scope {
                     }
                 }
 
+                SLabel { t: pal; header: true; text: I18n.tr("OSD, Popups & Theme") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Bluetooth / AirPods Battery Popup")
+                        subtitle: I18n.tr("macOS-style connect pill with device icon and battery ring")
+                        Row {
+                            spacing: 8
+                            SButton { t: pal; text: "Test"; onClicked: if (root.bar) root.bar.testBtPopup() }
+                            SSwitch { t: pal; checked: root.bar ? root.bar.btPopupEnabled : true; onToggled: v => { if (root.bar) root.bar.btPopupEnabled = v; } }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Battery Threshold OSD")
+                        subtitle: I18n.tr("Notify at 20/15/10/5% and 80/100% when charging")
+                        Row {
+                            spacing: 8
+                            SButton { t: pal; text: "Test"; onClicked: if (root.bar) root.bar.testBatteryOsd() }
+                            SSwitch { t: pal; checked: root.bar ? root.bar.batteryOsdEnabled : true; onToggled: v => { if (root.bar) root.bar.batteryOsdEnabled = v; } }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Theme & Blur Fan")
+                        subtitle: I18n.tr("Quickly switch Liquid Glass, Light, Dark, and blur presets")
+                        SButton { t: pal; text: "Open Theme Fan"; onClicked: { if (root.bar) root.bar.themeFanOpen = !root.bar.themeFanOpen; } }
+                    }
+                }
+
                 SLabel { t: pal; header: true; text: I18n.tr("Widgets Deck") }
                 SCard {
                     t: pal
@@ -4338,6 +4369,19 @@ Scope {
                             segWidth: 78
                             current: ["auto", "light", "dark", "dynamic"].indexOf(root.bar ? root.bar.wallpaperAppearance : "auto")
                             onPicked: i => { if (root.bar) root.bar.wallpaperAppearance = ["auto", "light", "dark", "dynamic"][i]; }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Hourly Wallpaper Schedule")
+                        subtitle: I18n.tr("Assign specific hours of the day to your current wallpaper")
+                        SButton {
+                            t: pal
+                            text: I18n.tr("Pick Hours…")
+                            onClicked: {
+                                var p = wpPane.curStill || root.wallpaperPath;
+                                if (root.bar && p !== "") root.bar.openHourPicker(p);
+                            }
                         }
                     }
                 }

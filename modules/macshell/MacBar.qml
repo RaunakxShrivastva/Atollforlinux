@@ -512,13 +512,15 @@ Scope {
         { id: "stagemanager", label: I18n.tr("Stage Manager"), glyph: "stagemanager", w: 2, h: 1, sizes: ccBtnSizes },
         { id: "liquidglass", label: I18n.tr("Liquid Glass"), glyph: "liquidglass", w: 2, h: 1, sizes: ccBtnSizes },
         { id: "airdrop",    label: I18n.tr("AirDrop"),       glyph: "airdrop",    w: 2, h: 1, sizes: ccBtnSizes },
+        { id: "kdeconnect", label: I18n.tr("KDE Connect"),   glyph: "airdrop",    w: 1, h: 1, sizes: ccBtnSizes },
+        { id: "themefan",   label: I18n.tr("Theme Fan"),     glyph: "contrast",   w: 2, h: 1, sizes: ccBtnSizes },
         { id: "gaming",     label: I18n.tr("Game Mode"),     glyph: "gamepad",    w: 2, h: 1, sizes: ccBtnSizes },
         { id: "record",     label: I18n.tr("Screen Recording"), glyph: "record",  w: 2, h: 1, sizes: ccBtnSizes },
         { id: "nowplaying", label: I18n.tr("Now Playing"),   glyph: "note",       w: 2, h: 2, sizes: [[2, 2], [4, 1], [4, 2]] },
         { id: "display",    label: I18n.tr("Display"),       glyph: "sun",        w: 4, h: 1, sizes: [[4, 1]] },
         { id: "sound",      label: I18n.tr("Sound"),         glyph: "speaker",    w: 4, h: 1, sizes: [[4, 1]] }
     ]
-    readonly property var ccDefault: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "lock", "stagemanager", "liquidglass", "airdrop", "display", "sound"]
+    readonly property var ccDefault: ["wifi", "nowplaying", "bluetooth", "airplane", "focus", "record", "nightshift", "keepawake", "lock", "stagemanager", "liquidglass", "airdrop", "kdeconnect", "themefan", "display", "sound"]
     // the control's definition with the size picked for it (the default when none is saved, or when the saved one isn't allowed any more)
     function ccDef(id) {
         for (var i = 0; i < ccCatalog.length; i++) {
@@ -8519,6 +8521,8 @@ Scope {
                         case "stagemanager": return cStageManager;
                         case "liquidglass": return cLiquidGlass;
                         case "airdrop": return cAirDrop;
+                        case "kdeconnect": return cKdeConnect;
+                        case "themefan": return cThemeFan;
                         case "darkmode": return cDark;
                         case "nowplaying": return cNowPlaying;
                         case "display": return cDisplay;
@@ -8687,6 +8691,34 @@ Scope {
                             title: I18n.tr("Dark Mode")
                             subtitle: root.darkMode ? I18n.tr("On") : I18n.tr("Off")
                             onClicked: root.setAppearance(root.darkMode ? "light" : "dark")
+                        }
+                    }
+                    Component {
+                        id: cKdeConnect
+                        CCButton {
+                            t: ccPal; gx: ccg
+                            on: false
+                            kind: "airdrop"
+                            title: I18n.tr("KDE Connect")
+                            subtitle: I18n.tr("Devices")
+                            onClicked: {
+                                ui.pop = "";
+                                Quickshell.execDetached(["sh", "-c", "kdeconnect-cli --refresh >/dev/null 2>&1; kdeconnect-app || kdeconnect-settings || true"]);
+                            }
+                        }
+                    }
+                    Component {
+                        id: cThemeFan
+                        CCButton {
+                            t: ccPal; gx: ccg
+                            on: root.themeFanOpen
+                            kind: "contrast"
+                            title: I18n.tr("Theme Fan")
+                            subtitle: root.dock && root.dock.dockStyle === "liquid" ? "Liquid Glass" : (root.darkMode ? "Dark" : "Light")
+                            onClicked: {
+                                ui.pop = "";
+                                root.themeFanOpen = !root.themeFanOpen;
+                            }
                         }
                     }
                     Component {
@@ -11630,6 +11662,74 @@ Scope {
 
             }
         }
+        }
+    }
+
+    // ── Lickintosh Level-Up Add-ons (BT Battery Popup, Battery OSD, ThemeFan, Hourly Wallpaper Picker) ──
+    property bool btPopupEnabled: true
+    property bool batteryOsdEnabled: true
+    property bool themeFanOpen: false
+    property string hourPickerPath: ""
+
+    function testBtPopup() { btBatteryPopup.showDevice("AirPods Pro", 86, false); }
+    function testBatteryOsd() { batteryOsd._deviceName = "Battery"; batteryOsd._percentage = 82; batteryOsd._isCharging = true; batteryOsd._trigger(); }
+    function openHourPicker(path) { hourPickerPath = path || ""; }
+
+    BTBatteryPopup {
+        id: btBatteryPopup
+        enabled: root.btPopupEnabled
+        fontFamily: root.fontFamily
+    }
+
+    BatteryOSD {
+        id: batteryOsd
+        enabled: root.batteryOsdEnabled
+        fontFamily: root.fontFamily
+    }
+
+    Loader {
+        active: root.themeFanOpen
+        sourceComponent: PanelWindow {
+            anchors { top: true; left: true; right: true; bottom: true }
+            color: "transparent"
+            exclusiveZone: -1
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "quickshell:themefan"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            MouseArea { anchors.fill: parent; onClicked: root.themeFanOpen = false }
+            Rectangle {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.topMargin: 44
+                anchors.rightMargin: 16
+                width: fanItem.implicitWidth + 16
+                height: fanItem.implicitHeight + 16
+                radius: 22
+                color: Qt.rgba(0.11, 0.11, 0.13, 0.86)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.22)
+                ThemeFan {
+                    id: fanItem
+                    anchors.centerIn: parent
+                    open: root.themeFanOpen
+                    dock: root.dock
+                    bar: root
+                    onCloseRequested: root.themeFanOpen = false
+                }
+            }
+        }
+    }
+
+    Loader {
+        active: root.hourPickerPath !== ""
+        sourceComponent: WallpaperHourPicker {
+            path: root.hourPickerPath
+            fontFamily: root.fontFamily
+            onCanceled: root.hourPickerPath = ""
+            onApplied: hours => {
+                if (root.dock) root.dock.wallpaperPath = root.hourPickerPath;
+                root.hourPickerPath = "";
+            }
         }
     }
 }
