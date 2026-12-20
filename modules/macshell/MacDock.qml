@@ -30,6 +30,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import "I18n.js" as I18n
+import "../../services" as AtollServices
 
 Scope {
     id: root
@@ -175,6 +176,14 @@ Scope {
     // "smart"  = hide while a non-floating window is open on that monitor's workspace
     // "always" = always auto-hide, "never" = always visible and reserves space
     property string hideMode: "smart"
+    function syncFromAtollHideMode() {
+        var m = AtollServices.Settings.dockHideMode || "dodge";
+        root.hideMode = (m === "none") ? "never" : ((m === "always" || m === "autohide") ? "always" : "smart");
+    }
+    Connections {
+        target: AtollServices.Settings
+        function onDockHideModeChanged() { root.syncFromAtollHideMode(); }
+    }
     property bool showTrash: true
     property bool showDownloads: true
     RecentFiles { id: recentDownloads }
@@ -4934,6 +4943,7 @@ Scope {
         printErrors: false
         onLoaded: {
             try { root.applySettings(JSON.parse(text())); } catch (err) { }
+            root.syncFromAtollHideMode();
             root.settingsReady = true; root.iconLook = root.iconLookWanted;
             floatOnce.restart();            // make sure the Lua file matches the setting at least once per session
             // always built: the widgets use this shader whatever the Dock style is
