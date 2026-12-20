@@ -193,10 +193,12 @@ Item {
                 Layout.topMargin: 4
 
                 // Cookie shape background (centered)
-                MaterialCookie {
+                Rectangle {
                     id: cookieShape
                     anchors.centerIn: parent
-                    implicitSize: 150
+                    width: 150
+                    height: 150
+                    radius: 46
                     color: Appearance.colors.colPrimaryContainer
 
                     RotationAnimation on rotation {
