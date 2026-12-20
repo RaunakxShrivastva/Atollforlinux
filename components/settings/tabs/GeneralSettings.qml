@@ -48,6 +48,14 @@ ColumnLayout {
             }
         }
         FormRow {
+            label: "Show notch only when media is playing"
+            description: "Hide the notch when no media is playing, and reveal it automatically as soon as media starts."
+            FormToggle {
+                checked: Settings.values.showNotchOnlyWhenMediaPlaying === true
+                onToggled: (v) => Settings.set("showNotchOnlyWhenMediaPlaying", v)
+            }
+        }
+        FormRow {
             label: "Minimalistic UI"
             description: "Use a compact closed state with just the album art."
             FormToggle {

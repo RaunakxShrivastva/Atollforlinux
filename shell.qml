@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import inir.modules.mediaControls as InirMedia
 import stage as Stage
 import "theme"
@@ -183,6 +184,7 @@ ShellRoot {
 
             readonly property bool shouldHideForFullscreen: Settings.hideNotchInFullscreen && hasFullscreen && !(panelWindow.activeNotchItem && panelWindow.activeNotchItem.expanded)
             readonly property string notchHideMode: Settings.notchHideMode || "none"
+            readonly property bool isMediaPlaying: Mpris.players.values.some(p => p && p.playbackState === MprisPlaybackState.Playing)
             readonly property bool isNotchAlwaysHidden: notchHideMode === "always"
             readonly property bool isNotchAutoHide: notchHideMode === "autohide"
             readonly property bool isNotchDodge: notchHideMode === "dodge"
@@ -242,6 +244,7 @@ ShellRoot {
                 if (shellRoot.faceIdState !== "idle") return true;
                 if (shouldHideForFullscreen) return false;
                 if (notchExpandedOrPinned || notchHover.hovered || notchGraceActive) return true;
+                if (Settings.showNotchOnlyWhenMediaPlaying && !isMediaPlaying) return false;
                 if (isNotchAlwaysHidden || isNotchAutoHide) return false;
                 if (isNotchDodge) return !notchDodgeBlocked;
                 return true;
@@ -291,7 +294,7 @@ ShellRoot {
                         if (hovered) {
                             notchHideGrace.stop();
                             panelWindow.notchGraceActive = true;
-                        } else if (panelWindow.isNotchAlwaysHidden || panelWindow.isNotchAutoHide || panelWindow.isNotchDodge) {
+                        } else if (panelWindow.isNotchAlwaysHidden || panelWindow.isNotchAutoHide || panelWindow.isNotchDodge || (Settings.showNotchOnlyWhenMediaPlaying && !panelWindow.isMediaPlaying)) {
                             notchHideGrace.restart();
                         } else {
                             panelWindow.notchGraceActive = false;

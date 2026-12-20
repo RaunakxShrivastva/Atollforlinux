@@ -34,6 +34,7 @@ QtObject {
             // ---- General ----
             hideNotchInFullscreen: true,
             notchHideMode: "none",
+            showNotchOnlyWhenMediaPlaying: false,
             enableMinimalisticUI: false,
             showMinimalisticBatteryIndicator: false,
             showBatteryPercentInside: true,
@@ -566,6 +567,7 @@ QtObject {
 
     readonly property bool hideNotchInFullscreen: values.hideNotchInFullscreen !== false
     readonly property string notchHideMode: values.notchHideMode || "none"
+    readonly property bool showNotchOnlyWhenMediaPlaying: values.showNotchOnlyWhenMediaPlaying === true
 
     // ---- Live geometry (General + Appearance > "Notch size") ----
     readonly property string displayStyle: root.str("externalDisplayStyle", "notch")
