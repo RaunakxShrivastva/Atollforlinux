@@ -48,6 +48,9 @@ Item {
         { id: "NOTES",       title: "Notes",       icon: "note.text",                 tint: "#ffd60a", isTab: true },
         { id: "CLIPBOARD",   title: "Clipboard",   icon: "doc.on.clipboard",          tint: "#32d74b", isTab: true },
         { id: "DOWNLOADS",   title: "Downloads",   icon: "arrow.down.circle",         tint: "#0a84ff", isTab: true },
+        { id: "SNIPPETS",    title: "Snippets",    icon: "doc.on.doc",                tint: "#ff9f0a", isTab: true },
+        { id: "SCRATCHPAD",  title: "Scratchpad",  icon: "doc.richtext",              tint: "#ffd60a", isTab: true },
+        { id: "TELEPROMPTER",title: "Prompter",    icon: "mic.fill",                  tint: "#30d158", isTab: true },
         { id: "TOOLS",       title: "Tools",       icon: "wand.and.stars",            tint: "#ff9f0a", isTab: false }
     ]
 

@@ -57,7 +57,7 @@ QtObject {
     property Process openProc: Process {}
 
     property Timer poll: Timer {
-        interval: 8000
+        interval: 25000
         repeat: true
         running: true
         onTriggered: root.refresh()

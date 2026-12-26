@@ -214,7 +214,7 @@ QtObject {
     }
 
     property Timer poll: Timer {
-        interval: 2500
+        interval: 45000
         running: true
         repeat: true
         onTriggered: root.refresh()

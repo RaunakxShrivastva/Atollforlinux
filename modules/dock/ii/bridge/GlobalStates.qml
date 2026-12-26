@@ -143,7 +143,7 @@ Singleton {
         try {
             AtollServices.Settings.open(tab);
         } catch (e) {
-            Spawn.runApp(["/media/NewVolume/Atoll for linux/bin/atoll", "settings", tab], { label: "settings" });
+            Spawn.runApp(["/home/raunakxshrivastva/Projects/Atoll/bin/atoll", "settings", tab], { label: "settings" });
         }
     }
     function setDockInset(screenName, side, thickness, reserved) {

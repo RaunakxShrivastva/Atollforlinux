@@ -40,12 +40,41 @@ Scope {
     property var releasing: ({})
     property var minimizedAt: ({})
 
-    function openFolder(path) { if (finder) finder.open(path); }
+    property var pendingAppCallbacks: ({})
+    signal appRequested(string name)
+
+    function withApp(name, fn) {
+        var target = (name === "player") ? player : this[name];
+        if (target) {
+            if (fn) fn(target);
+            return;
+        }
+        var key = (name === "player") ? "finder" : name;
+        if (fn) {
+            var q = pendingAppCallbacks[key] ? pendingAppCallbacks[key].slice() : [];
+            q.push(name === "player" ? function (f) { if (f && f.player) fn(f.player); } : fn);
+            pendingAppCallbacks[key] = q;
+        }
+        appRequested(key);
+    }
+
+    function notifyAppLoaded(name, item) {
+        this[name] = item;
+        var q = pendingAppCallbacks[name];
+        if (q && q.length > 0) {
+            delete pendingAppCallbacks[name];
+            for (var i = 0; i < q.length; i++) {
+                try { q[i](item); } catch (e) { }
+            }
+        }
+    }
+
+    function openFolder(path) { withApp("finder", function (f) { f.open(path); }); }
     function openPath(path) {
         var p = String(path || "").replace(/^file:\/\//, "");
         if (p === "") return;
-        if (/\.(png|jpe?g|webp|gif|bmp|avif|tiff?|heic)$/i.test(p) && preview) { preview.open(p); return; }
-        if (/\.(mp4|mkv|webm|mov|avi|m4v)$/i.test(p) && player) { player.play(p); return; }
+        if (/\.(png|jpe?g|webp|gif|bmp|avif|tiff?|heic)$/i.test(p)) { withApp("preview", function (pv) { pv.open(p); }); return; }
+        if (/\.(mp4|mkv|webm|mov|avi|m4v)$/i.test(p)) { withApp("player", function (pl) { pl.play(p); }); return; }
         Quickshell.execDetached(["sh", "-c", "if [ -d \"$1\" ]; then exec \"$HOME/.config/hypr-macshell/scripts/macshell-finder.sh\" \"$1\"; else exec xdg-open \"$1\"; fi", "sh", p]);
     }
     function hyprWin(match) {
@@ -418,7 +447,7 @@ Scope {
         }
     }
     Timer {
-        interval: sharedHub.geoHot ? 33 : 2500
+        interval: sharedHub.geoHot ? 50 : 15000
         repeat: true
         running: (sharedHub.barWantsGeo || sharedHub.dockWantsGeo || sharedHub.overviewWantsGeo || sharedHub.stageWantsGeo || sharedHub.winBarWantsGeo) && !sharedHub.ipcBroken
         triggeredOnStart: true
@@ -483,7 +512,7 @@ Scope {
     }
 
     Timer {
-        interval: 2000
+        interval: 15000
         repeat: true
         triggeredOnStart: true
         running: sharedHub.barWantsWallpaper || sharedHub.dockWantsWallpaper || sharedHub.widgetsWantWallpaper || sharedHub.overviewWantsGeo

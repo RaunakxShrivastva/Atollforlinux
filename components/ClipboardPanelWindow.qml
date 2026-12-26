@@ -46,11 +46,4 @@ PanelWindow {
         onCloseRequested: win.close()
         // Copying a row leaves the panel up (Atoll keeps the NSPanel open).
     }
-
-    IpcHandler {
-        target: "clipboard"
-        function toggle(): void { win.toggle(); }
-        function open(): void { win.open(); }
-        function close(): void { win.close(); }
-    }
 }

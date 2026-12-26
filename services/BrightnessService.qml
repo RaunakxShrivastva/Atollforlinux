@@ -109,7 +109,7 @@ QtObject {
 
     // Poll: there is no sysfs change notification for the backlight.
     property Timer poll: Timer {
-        interval: 350
+        interval: 2500
         running: true
         repeat: true
         triggeredOnStart: true

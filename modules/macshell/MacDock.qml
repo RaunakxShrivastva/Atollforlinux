@@ -298,6 +298,75 @@ Scope {
     // or Liquid Glass. iconTint "" = the accent colour
     property string iconStyle: "default"
     property string iconTint: ""
+    property real iconTintStrength: 0.85
+    property bool iconTintAdaptive: false
+    property string iconAdaptiveColor: "#0A84FF"
+
+    readonly property string _currentWallpaper: {
+        var m = hub ? hub.wallpaperMap : null;
+        if (!m) return "";
+        var p = m["wallpaper.default"] || m["wallpaper.last"] || "";
+        if (!p) {
+            for (var k in m) { if (m[k]) { p = m[k]; break; } }
+        }
+        if (p.indexOf("~/") === 0) p = Quickshell.env("HOME") + p.substring(1);
+        return p;
+    }
+    on_CurrentWallpaperChanged: if (iconTintAdaptive) updateAdaptiveTint()
+    onIconTintAdaptiveChanged: if (iconTintAdaptive) updateAdaptiveTint()
+
+    Process {
+        id: adaptiveTintProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var c = text.trim();
+                if (/^#[0-9A-Fa-f]{6}$/.test(c)) root.iconAdaptiveColor = c;
+            }
+        }
+    }
+    function updateAdaptiveTint() {
+        var wp = _currentWallpaper;
+        if (!wp || adaptiveTintProc.running) return;
+        adaptiveTintProc.command = ["python3", "-c",
+            "import sys, colorsys\n"
+            + "from PIL import Image\n"
+            + "im = Image.open(sys.argv[1]).convert('RGB').resize((48, 48))\n"
+            + "best, best_score = (10, 132, 255), -1.0\n"
+            + "for r, g, b in im.getdata():\n"
+            + "    h, s, v = colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)\n"
+            + "    if v < 0.15 or v > 0.95: continue\n"
+            + "    score = s * 2.0 + (1.0 - abs(v - 0.65))\n"
+            + "    if score > best_score:\n"
+            + "        best_score = score; best = (r, g, b)\n"
+            + "print('#%02X%02X%02X' % best)\n",
+            wp];
+        adaptiveTintProc.running = true;
+    }
+
+    Process {
+        id: tintPickProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var s = text.trim();
+                if (!s) return;
+                var m = s.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/i);
+                if (m) {
+                    var hex = "#" + [m[1], m[2], m[3]].map(function (x) {
+                        return ("0" + Math.max(0, Math.min(255, parseInt(x, 10))).toString(16)).slice(-2);
+                    }).join("").toUpperCase();
+                    root.iconTint = hex;
+                } else if (/^#[0-9A-Fa-f]{6}$/.test(s)) {
+                    root.iconTint = s.toUpperCase();
+                }
+            }
+        }
+    }
+    function pickCustomTint() {
+        if (tintPickProc.running) return;
+        var cur = iconTint !== "" ? iconTint : String(accent);
+        tintPickProc.command = ["zenity", "--color-selection", "--title=Choose Icon Tint Colour", "--color=" + cur];
+        tintPickProc.running = true;
+    }
     // Clear and Tinted are glass looks: every glass material has them (Liquid Glass, Frosted, Blur, Custom); only
     // Opaque (and Game Mode, which makes everything solid) falls back to Default
     readonly property string glassKind: !bar ? "liquid" : (bar.material === "custom" ? (bar.barStyle === "liquid" ? "liquid" : "blur") : bar.material)
@@ -318,14 +387,18 @@ Scope {
         NumberAnimation { target: root; property: "iconSwap"; to: 0; duration: 260; easing.type: Easing.InOutQuad }
     }
     readonly property bool iconsTinted: iconLook === "clear" || iconLook === "tinted"
-    readonly property color iconTintColor: iconTint !== "" ? iconTint : accent
+    readonly property color iconTintColor: iconTintAdaptive ? iconAdaptiveColor : (iconTint !== "" ? iconTint : accent)
     // Clear follows the material: Liquid Glass is the clearest (see-through, bright), Frosted a milky white,
-    // Blur a soft white that stays most solid
-    readonly property real iconColorize: iconLook === "tinted" ? 1.0 : (iconLook === "clear" ? (glassKind === "liquid" ? 0.97 : glassKind === "frosted" ? 0.92 : 0.85) : 0)
-    readonly property color iconColorizeColor: iconLook === "clear" ? "#FFFFFF" : iconTintColor
-    readonly property real iconBright: iconLook === "clear" ? (glassKind === "liquid" ? 0.18 : glassKind === "frosted" ? 0.08 : 0.02) : (iconLook === "tinted" ? 0.12 : 0)
-    // Tinted: the colour has to read clearly, not as a faint wash over grey
-    readonly property real iconSat: iconLook === "tinted" ? 0.6 : 0
+    // Blur a soft white that stays most solid; Dark gives a monochrome obsidian finish
+    readonly property real iconColorize: iconLook === "dark" ? 0.42
+                                       : (iconLook === "tinted" ? iconTintStrength
+                                       : (iconLook === "clear" ? (glassKind === "liquid" ? 0.97 : glassKind === "frosted" ? 0.92 : 0.85) : 0))
+    readonly property color iconColorizeColor: iconLook === "dark" ? "#1A1A20" : (iconLook === "clear" ? "#FFFFFF" : iconTintColor)
+    readonly property real iconBright: iconLook === "dark" ? -0.18
+                                     : (iconLook === "clear" ? (glassKind === "liquid" ? 0.18 : glassKind === "frosted" ? 0.08 : 0.02)
+                                     : (iconLook === "tinted" ? 0.12 * iconTintStrength : 0))
+    // Dark: monochrome desaturation; Tinted: scaled colour saturation
+    readonly property real iconSat: iconLook === "dark" ? -0.92 : (iconLook === "tinted" ? (0.25 + 0.45 * iconTintStrength) : 0)
     readonly property real iconAlpha: iconLook === "clear" ? (glassKind === "liquid" ? 0.66 : glassKind === "frosted" ? 0.8 : 0.9) : 1
     property var uiByScreen: ({})          // each screen's Dock, so the minimise effect knows where to aim
     // Where a window should pour into: its own preview cell in the Dock if it has one, otherwise its app's icon.
@@ -355,6 +428,113 @@ Scope {
     property string hotspotPrevWifi: ""     // the network to re-join when sharing is switched off
     property bool desktopIcons: true    // files, folders and apps shown on the desktop
     property var pinnedFolders: []      // folder paths pinned next to the Trash
+    property var customIcons: ({})      // app/item key -> local cached PNG/SVG path
+    property string _pickTargetKey: ""
+
+    Process {
+        id: iconPickProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var p = text.trim();
+                if (p !== "" && root._pickTargetKey !== "") {
+                    root.setCustomIcon(root._pickTargetKey, p);
+                }
+                root._pickTargetKey = "";
+            }
+        }
+    }
+
+    Process {
+        id: customIconProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var line = text.trim();
+                if (line.indexOf("OK\t") !== 0) return;
+                var parts = line.split("\t");
+                if (parts.length < 3) return;
+                var k = parts[1], outPath = parts[2];
+                var m = {};
+                for (var ek in root.customIcons) m[ek] = root.customIcons[ek];
+                m[k] = outPath;
+                root.customIcons = m;
+                root.saveSettings();
+                if (root.bar) root.bar.playSound("pop", 0.6);
+            }
+        }
+    }
+
+    function pickCustomIcon(item) {
+        if (!item || !item.key || iconPickProc.running) return;
+        _pickTargetKey = item.key;
+        var title = "Choose Icon for " + (item.name || item.key);
+        iconPickProc.command = ["zenity", "--file-selection", "--title=" + title,
+            "--file-filter=Icons & Images (*.icns *.png *.svg *.webp *.jpg *.jpeg *.ico) | *.icns *.png *.svg *.webp *.jpg *.jpeg *.ico *.ICNS *.PNG *.SVG *.WEBP *.JPG *.JPEG *.ICO",
+            "--file-filter=All Files | *"];
+        iconPickProc.running = true;
+    }
+
+    function setCustomIcon(key, srcPath) {
+        if (!key || !srcPath) return;
+        var p = String(srcPath).trim().replace(/^file:\/\//, "");
+        try { p = decodeURIComponent(p); } catch (e) { }
+        if (p === "" || customIconProc.running) return;
+        var safe = String(key).replace(/[^a-zA-Z0-9._-]/g, "_");
+        var outDir = root.configDir + "/custom-icons";
+        var ts = Date.now();
+        customIconProc.command = ["python3", "-c",
+            "import os, sys, shutil, glob\n"
+            + "key, src, out_dir, safe, ts = sys.argv[1:6]\n"
+            + "if not os.path.isfile(src): sys.exit(1)\n"
+            + "os.makedirs(out_dir, exist_ok=True)\n"
+            + "for old in glob.glob(os.path.join(out_dir, safe + '_*')):\n"
+            + "    try: os.remove(old)\n"
+            + "    except OSError: pass\n"
+            + "ext = os.path.splitext(src)[1].lower()\n"
+            + "def trim_pad(im):\n"
+            + "    im = im.convert('RGBA')\n"
+            + "    a = im.getchannel('A').point(lambda p: 255 if p > 128 else 0)\n"
+            + "    bb = a.getbbox()\n"
+            + "    if bb:\n"
+            + "        bw, bh = bb[2] - bb[0], bb[3] - bb[1]\n"
+            + "        if bw > 16 and bh > 16 and (bw < im.width * 0.98 or bh < im.height * 0.98):\n"
+            + "            cropped = im.crop(bb)\n"
+            + "            side = max(bw, bh)\n"
+            + "            canvas = Image.new('RGBA', (side, side), (0, 0, 0, 0))\n"
+            + "            canvas.paste(cropped, ((side - bw) // 2, (side - bh) // 2))\n"
+            + "            return canvas\n"
+            + "    return im\n"
+            + "if ext in ('.icns', '.ico'):\n"
+            + "    out = os.path.join(out_dir, f'{safe}_{ts}.png')\n"
+            + "    try:\n"
+            + "        from PIL import Image\n"
+            + "        trim_pad(Image.open(src)).save(out, 'PNG')\n"
+            + "    except Exception:\n"
+            + "        import subprocess\n"
+            + "        subprocess.check_call(['magick', f'{src}[-1]', out])\n"
+            + "elif ext in ('.png', '.webp'):\n"
+            + "    out = os.path.join(out_dir, f'{safe}_{ts}.png')\n"
+            + "    try:\n"
+            + "        from PIL import Image\n"
+            + "        trim_pad(Image.open(src)).save(out, 'PNG')\n"
+            + "    except Exception:\n"
+            + "        shutil.copy2(src, out)\n"
+            + "else:\n"
+            + "    out = os.path.join(out_dir, f'{safe}_{ts}{ext}')\n"
+            + "    shutil.copy2(src, out)\n"
+            + "print(f'OK\\t{key}\\t{out}')\n",
+            key, p, outDir, safe, String(ts)];
+        customIconProc.running = true;
+    }
+
+    function resetCustomIcon(key) {
+        if (!key || !customIcons || !customIcons[key]) return;
+        var oldPath = customIcons[key];
+        var m = {};
+        for (var k in customIcons) if (k !== key) m[k] = customIcons[k];
+        customIcons = m;
+        saveSettings();
+        if (oldPath) Quickshell.execDetached(["rm", "-f", oldPath]);
+    }
     function pinFolder(p) {
         if (pinnedFolders.indexOf(p) >= 0) return;
         pinnedFolders = pinnedFolders.concat([p]);
@@ -782,11 +962,12 @@ Scope {
             { id: "dock",       sec: 2, name: I18n.tr("Desktop & Dock"),  glyph: "dock",     c1: "#3D9BFF", c2: "#0A54D6", keys: "size icon magnification zoom spacing margin distance edge hide auto labels indicators bounce trash monitor preview minimise minimize genie fade effect" },
             { id: "displays",   sec: 2, name: I18n.tr("Displays"),        wg: "sun",        c1: "#3D9BFF", c2: "#0A6CFF", keys: "brightness night shift monitor resolution refresh scale" },
             { id: "menubar",    sec: 2, name: I18n.tr("Menu Bar"),        glyph: "menubar",  c1: "#3D9BFF", c2: "#0A6CFF", keys: "panel bar height clock date seconds 24 hour battery tray search spotlight week monday style liquid bluetooth widget" },
+            { id: "notch",      sec: 2, name: I18n.tr("Notch"),           glyph: "menubar",  c1: "#AF52DE", c2: "#7A28CB", keys: "notch island dynamic hiding fullscreen media hover displays behavior gestures appearance accent shadow corner lighting visualizer waveform slider mirror width height live activities devices audio control center controls osd hud battery caffeinate timer calendar notes snippets scratchpad teleprompter clipboard color picker shelf shortcuts stats llm terminal" },
             { id: "notifications", sec: 3, name: I18n.tr("Notifications"), wg: "bell",      c1: "#FF5E57", c2: "#E8342A", keys: "alerts banners popups do not disturb" },
             { id: "sound",      sec: 3, name: I18n.tr("Sound"),           wg: "speaker",    c1: "#FF5E7E", c2: "#E8344F", keys: "volume output input microphone speakers headphones effects" },
             { id: "focus",      sec: 3, name: I18n.tr("Focus"),           wg: "moon",       c1: "#BF5AF2", c2: "#8944AB", keys: "do not disturb keep awake sleep" },
             { id: "update",     sec: 4, name: I18n.tr("Software Update"), wg: "gear",       c1: "#FFB340", c2: "#FF8A00", keys: "update version changelog release notes upgrade" },
-            { id: "lockscreen", sec: 4, name: I18n.tr("Lock Screen"),     wg: "lock",       c1: "#7D7AFF", c2: "#4B49C8", keys: "lock password album lyrics media clock" },
+            { id: "lockscreen", sec: 4, name: I18n.tr("Lock Screen"),     wg: "lock",       c1: "#7D7AFF", c2: "#4B49C8", keys: "lock password album lyrics media clock face id glance fingerprint biometric enroll liveness edge light trusted places wifi camera" },
             { id: "users",      sec: 4, name: I18n.tr("Users & Groups"),  wg: "smile",      c1: "#3D9BFF", c2: "#0A6CFF", keys: "account user name picture avatar" },
             { id: "shortcuts",  sec: 5, name: I18n.tr("Keyboard Shortcuts"), wg: "command", c1: "#3D9BFF", c2: "#0A54D6", keys: "keybind shortcut hotkey spotlight switcher binds" },
             { id: "keyboard",   sec: 5, name: I18n.tr("Keyboard"),        wg: "keyboard",   c1: "#9A9AA0", c2: "#6E6E73", keys: "repeat rate delay layout typing" },
@@ -1463,7 +1644,7 @@ Scope {
                     sourceComponent: ({
                         wifi: paneWifi, bluetooth: paneBt, network: paneNetwork, battery: paneBattery,
                         general: paneGeneral, appearance: paneAppearance, icons: paneIcons, controlcenter: paneCC, dock: paneDesktopDock,
-                        displays: paneDisplays, menubar: paneMenuBar, wallpaper: paneWallpaper,
+                        displays: paneDisplays, menubar: paneMenuBar, notch: paneNotch, wallpaper: paneWallpaper,
                         notifications: paneNotif, sound: paneSound, focus: paneFocus,
                         update: paneUpdate, shortcuts: paneShortcuts, sharing: paneSharing, lockscreen: paneLock, users: paneUsers, keyboard: paneKeyboard, mouse: paneMouse, trackpad: paneTrackpad,
                         apps: paneApps, about: paneAbout
@@ -1640,6 +1821,39 @@ Scope {
                     SRow {
                         t: pal
                         visible: root.iconLook === "tinted"
+                        title: I18n.tr("Tint intensity")
+                        subtitle: I18n.tr("Strength of the colour tint applied across Dock icons")
+                        SSlider {
+                            t: pal; from: 0.15; to: 1.0; stepSize: 0.05
+                            value: root.iconTintStrength
+                            leftLabel: I18n.tr("Subtle"); rightLabel: I18n.tr("Full")
+                            onMoved: v => root.iconTintStrength = v
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        visible: root.iconLook === "tinted"
+                        title: I18n.tr("Adaptive tint")
+                        subtitle: I18n.tr("Automatically match icon tint to your wallpaper gradient")
+                        Row {
+                            spacing: 10
+                            Rectangle {
+                                visible: root.iconTintAdaptive
+                                width: 18; height: 18; radius: 9
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: root.iconAdaptiveColor
+                                border.width: 1; border.color: pal.cardBorder
+                            }
+                            SSwitch {
+                                t: pal
+                                checked: root.iconTintAdaptive
+                                onToggled: v => root.iconTintAdaptive = v
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        visible: root.iconLook === "tinted" && !root.iconTintAdaptive
                         title: I18n.tr("Tint colour")
                         Row {
                             spacing: 8
@@ -1659,6 +1873,962 @@ Scope {
                                     MouseArea { id: tMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.iconTint = parent.modelData }
                                 }
                             }
+                            Rectangle {
+                                readonly property var presets: ["", "#0A84FF", "#BF5AF2", "#FF375F", "#FF453A", "#FF9F0A", "#FFD60A", "#30D158", "#8E8E93"]
+                                readonly property bool isCustom: root.iconTint !== "" && presets.indexOf(root.iconTint) < 0
+                                width: 20; height: 20; radius: 10
+                                color: isCustom ? root.iconTint : pal.card
+                                border.width: isCustom ? 2 : 1
+                                border.color: isCustom ? pal.text : pal.cardBorder
+                                scale: cMa.containsMouse ? 1.12 : 1
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Text { anchors.centerIn: parent; text: "+"; color: isCustom ? "white" : pal.text; font.pixelSize: 12; font.bold: true }
+                                MouseArea { id: cMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pickCustomTint() }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Notch (Atoll General, Displays & Behaviour) ──
+        Component {
+            id: paneNotch
+            Column {
+                spacing: 10
+
+                SLabel { t: pal; header: true; text: I18n.tr("General") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Notch hiding behaviour")
+                        subtitle: I18n.tr("Choose how and when the notch hides from view")
+                        SSegmented {
+                            t: pal
+                            model: ["Always", "Auto", "Hide", "Dodge"]
+                            segWidth: 62
+                            current: Math.max(0, ["none", "autohide", "always", "dodge"].indexOf(AtollServices.Settings.notchHideMode || "none"))
+                            onPicked: i => AtollServices.Settings.set("notchHideMode", ["none", "autohide", "always", "dodge"][i])
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Hide notch in fullscreen")
+                        subtitle: I18n.tr("Automatically hide the top notch when an app or video is in fullscreen")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.hideNotchInFullscreen !== false
+                            onToggled: v => AtollServices.Settings.set("hideNotchInFullscreen", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Show notch only when media is playing")
+                        subtitle: I18n.tr("Hide the notch when idle and reveal it automatically as soon as media starts")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.showNotchOnlyWhenMediaPlaying === true
+                            onToggled: v => AtollServices.Settings.set("showNotchOnlyWhenMediaPlaying", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Minimalistic UI")
+                        subtitle: I18n.tr("Use a compact closed state with just the album art")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.enableMinimalisticUI === true
+                            onToggled: v => AtollServices.Settings.set("enableMinimalisticUI", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Settings icon in notch")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.settingsIconInNotch === true
+                            onToggled: v => AtollServices.Settings.set("settingsIconInNotch", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Open notch on hover")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.openNotchOnHover !== false
+                            onToggled: v => AtollServices.Settings.set("openNotchOnHover", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Minimum hover duration")
+                        subtitle: I18n.tr("How long the pointer must rest before the notch opens")
+                        SSlider {
+                            t: pal; from: 0.1; to: 1.5; stepSize: 0.05
+                            value: AtollServices.Settings.minHoverDuration
+                            leftLabel: "0.10 s"
+                            rightLabel: Number(AtollServices.Settings.minHoverDuration).toFixed(2) + " s"
+                            onMoved: v => AtollServices.Settings.set("minimumHoverDuration", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Extend hover area")
+                        subtitle: I18n.tr("Open when the pointer is near the notch, not only over it")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.extendHoverArea === true
+                            onToggled: v => AtollServices.Settings.set("extendHoverArea", v)
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Displays") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Show on all displays")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.showOnAllDisplays === true
+                            onToggled: v => AtollServices.Settings.set("showOnAllDisplays", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("External display style")
+                        subtitle: I18n.tr("Menu bar sits flush with the top edge; Notch keeps rounded top corners")
+                        SSegmented {
+                            t: pal
+                            model: ["Notch", "Menu bar", "Pill"]
+                            segWidth: 74
+                            current: Math.max(0, ["notch", "menuBar", "floating"].indexOf(AtollServices.Settings.displayStyle || "notch"))
+                            onPicked: i => AtollServices.Settings.set("externalDisplayStyle", ["notch", "menuBar", "floating"][i])
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Hide non-notch until hover")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.hideNonNotchUntilHover === true
+                            onToggled: v => AtollServices.Settings.set("hideNonNotchUntilHover", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Preferred screen")
+                        subtitle: I18n.tr("Match string of a monitor name; empty = automatic")
+                        TextField {
+                            width: 150; implicitHeight: 28
+                            text: AtollServices.Settings.preferredScreen
+                            placeholderText: "eDP-1"
+                            placeholderTextColor: pal.text3
+                            color: pal.text
+                            font.family: pal.fam; font.pixelSize: 12
+                            background: Rectangle {
+                                radius: 7
+                                color: pal.hover
+                                border.width: 1
+                                border.color: activeFocus ? pal.accent : pal.cardBorder
+                            }
+                            onTextEdited: AtollServices.Settings.set("preferredScreen", text)
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Behaviour") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Open last tab by default")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.openLastTabByDefault === true
+                            onToggled: v => AtollServices.Settings.set("openLastTabByDefault", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Launch at login")
+                        subtitle: I18n.tr("Start the notch automatically when you sign in")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.launchAtLogin === true
+                            onToggled: v => AtollServices.Settings.set("launchAtLogin", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Auto-close when idle")
+                        subtitle: I18n.tr("Collapse the notch after the pointer leaves")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.autoCloseNotch !== false
+                            onToggled: v => AtollServices.Settings.set("autoCloseNotch", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Reduce motion")
+                        subtitle: I18n.tr("Follow the desktop preference, or force motion on/off")
+                        SSegmented {
+                            t: pal
+                            model: ["System", "On", "Off"]
+                            segWidth: 74
+                            current: Math.max(0, ["system", "on", "off"].indexOf(AtollServices.Settings.values.reduceMotion || "system"))
+                            onPicked: i => AtollServices.Settings.set("reduceMotion", ["system", "on", "off"][i])
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Enable gestures")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.enableGestures !== false
+                            onToggled: v => AtollServices.Settings.set("enableGestures", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Close gesture")
+                        SSwitch {
+                            t: pal
+                            enabled: AtollServices.Settings.values.enableGestures !== false
+                            checked: AtollServices.Settings.values.closeGestureEnabled !== false
+                            onToggled: v => AtollServices.Settings.set("closeGestureEnabled", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Gesture sensitivity")
+                        SSlider {
+                            t: pal; from: 50; to: 400; stepSize: 10
+                            value: AtollServices.Settings.num("gestureSensitivity", 200)
+                            leftLabel: "50"
+                            rightLabel: String(Math.round(AtollServices.Settings.num("gestureSensitivity", 200)))
+                            onMoved: v => AtollServices.Settings.set("gestureSensitivity", Math.round(v))
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Horizontal music gestures")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.enableHorizontalMusicGestures !== false
+                            onToggled: v => AtollServices.Settings.set("enableHorizontalMusicGestures", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Music gesture behaviour")
+                        SSegmented {
+                            t: pal
+                            model: ["Change track", "Seek"]
+                            segWidth: 104
+                            current: (AtollServices.Settings.values.musicGestureBehavior === "seek") ? 1 : 0
+                            onPicked: i => AtollServices.Settings.set("musicGestureBehavior", i === 1 ? "seek" : "track")
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Reverse swipe gestures")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.reverseSwipeGestures === true
+                            onToggled: v => AtollServices.Settings.set("reverseSwipeGestures", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Reverse scroll gestures")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.reverseScrollGestures === true
+                            onToggled: v => AtollServices.Settings.set("reverseScrollGestures", v)
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Style") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Accent colour")
+                        Row {
+                            spacing: 8
+                            Repeater {
+                                model: ["#0a84ff", "#bf5af2", "#ff375f", "#ff453a", "#ff9f0a", "#ffd60a", "#30d158", "#64d2ff"]
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    readonly property bool sel: String(AtollServices.Settings.accent).toLowerCase() === modelData.toLowerCase()
+                                    width: 20; height: 20; radius: 10
+                                    color: modelData
+                                    border.width: sel ? 2 : 0
+                                    border.color: pal.text
+                                    scale: naMa.containsMouse ? 1.12 : 1
+                                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                    MouseArea { id: naMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: AtollServices.Settings.set("accentColor", parent.modelData) }
+                                }
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Drop shadow")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.enableShadow !== false
+                            onToggled: v => AtollServices.Settings.set("enableShadow", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Scale corner radius")
+                        subtitle: I18n.tr("Grow the corner radius as the notch expands")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.cornerRadiusScaling !== false
+                            onToggled: v => AtollServices.Settings.set("cornerRadiusScaling", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Modern close animation")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.useModernCloseAnimation !== false
+                            onToggled: v => AtollServices.Settings.set("useModernCloseAnimation", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Lighting effect")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.lightingEffect !== false
+                            onToggled: v => AtollServices.Settings.set("lightingEffect", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Tint artist text by player")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.playerColorTinting !== false
+                            onToggled: v => AtollServices.Settings.set("playerColorTinting", v)
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Notch size") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Notch height mode")
+                        SSegmented {
+                            t: pal
+                            model: ["Real notch", "Custom"]
+                            segWidth: 96
+                            current: (AtollServices.Settings.notchHeightMode === "custom") ? 1 : 0
+                            onPicked: i => AtollServices.Settings.set("notchHeightMode", i === 1 ? "custom" : "matchRealNotchSize")
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Notch height")
+                        SSlider {
+                            t: pal; from: 20; to: 80; stepSize: 1
+                            value: AtollServices.Settings.notchHeight
+                            leftLabel: "20 px"
+                            rightLabel: Math.round(AtollServices.Settings.notchHeight) + " px"
+                            onMoved: v => AtollServices.Settings.set("notchHeight", Math.round(v))
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Non-notch height mode")
+                        SSegmented {
+                            t: pal
+                            model: ["Menu bar", "Custom"]
+                            segWidth: 96
+                            current: (AtollServices.Settings.nonNotchHeightMode === "custom") ? 1 : 0
+                            onPicked: i => AtollServices.Settings.set("nonNotchHeightMode", i === 1 ? "custom" : "matchMenuBar")
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Non-notch height")
+                        SSlider {
+                            t: pal; from: 20; to: 80; stepSize: 1
+                            value: AtollServices.Settings.nonNotchHeight
+                            leftLabel: "20 px"
+                            rightLabel: Math.round(AtollServices.Settings.nonNotchHeight) + " px"
+                            onMoved: v => AtollServices.Settings.set("nonNotchHeight", Math.round(v))
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Open width")
+                        SSlider {
+                            t: pal; from: 320; to: 1200; stepSize: 10
+                            value: AtollServices.Settings.openWidth
+                            leftLabel: "320 px"
+                            rightLabel: Math.round(AtollServices.Settings.openWidth) + " px"
+                            onMoved: v => AtollServices.Settings.set("openNotchWidth", Math.round(v))
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Closed width")
+                        SSlider {
+                            t: pal; from: 90; to: 400; stepSize: 5
+                            value: AtollServices.Settings.closedWidth
+                            leftLabel: "90 px"
+                            rightLabel: Math.round(AtollServices.Settings.closedWidth) + " px"
+                            onMoved: v => AtollServices.Settings.set("closedNotchWidth", Math.round(v))
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Customise physical notch width")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.customizePhysicalNotchWidth === true
+                            onToggled: v => AtollServices.Settings.set("customizePhysicalNotchWidth", v)
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Media visuals") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Music visualiser")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.useMusicVisualizer !== false
+                            onToggled: v => AtollServices.Settings.set("useMusicVisualizer", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Visualiser bars")
+                        SSlider {
+                            t: pal; from: 2; to: 8; stepSize: 1
+                            value: AtollServices.Settings.visualizerBarCount
+                            leftLabel: "2"
+                            rightLabel: String(AtollServices.Settings.visualizerBarCount)
+                            onMoved: v => AtollServices.Settings.set("visualizerBarCount", Math.round(v))
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Waveform scrubber")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.enableWaveformScrubber !== false
+                            onToggled: v => AtollServices.Settings.set("enableWaveformScrubber", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Slider colour")
+                        SSegmented {
+                            t: pal
+                            model: ["White", "Accent", "Player"]
+                            segWidth: 74
+                            current: Math.max(0, ["white", "accent", "player"].indexOf(AtollServices.Settings.sliderColor || "white"))
+                            onPicked: i => AtollServices.Settings.set("sliderColor", ["white", "accent", "player"][i])
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Shuffle & repeat buttons")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.showShuffleAndRepeat !== false
+                            onToggled: v => AtollServices.Settings.set("showShuffleAndRepeat", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Media output control")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.showMediaOutputControl !== false
+                            onToggled: v => AtollServices.Settings.set("showMediaOutputControl", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Colour extraction")
+                        SSegmented {
+                            t: pal
+                            model: ["Vibrant", "Muted", "Average"]
+                            segWidth: 74
+                            current: Math.max(0, ["vibrant", "muted", "average"].indexOf(AtollServices.Settings.colorExtractionMode || "vibrant"))
+                            onPicked: i => AtollServices.Settings.set("colorExtractionMode", ["vibrant", "muted", "average"][i])
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Desktop") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Show mirror")
+                        subtitle: I18n.tr("A camera preview in the opened notch")
+                        SSwitch {
+                            t: pal
+                            checked: AtollServices.Settings.values.showMirror === true
+                            onToggled: v => AtollServices.Settings.set("showMirror", v)
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Mirror shape")
+                        SSegmented {
+                            t: pal
+                            model: ["Rectangle", "Circle"]
+                            segWidth: 96
+                            current: (AtollServices.Settings.values.mirrorShape === "circle") ? 1 : 0
+                            onPicked: i => AtollServices.Settings.set("mirrorShape", i === 1 ? "circle" : "rectangle")
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Live Activities & Indicators") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Live Activities HUD")
+                        subtitle: I18n.tr("Volume, brightness and backlight overlays")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableHUD !== false; onToggled: v => AtollServices.Settings.set("enableHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Calendar in notch")
+                        subtitle: I18n.tr("Show upcoming events in the notch")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.showCalendar === true; onToggled: v => AtollServices.Settings.set("showCalendar", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Hide completed reminders")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.hideCompletedReminders === true; onToggled: v => AtollServices.Settings.set("hideCompletedReminders", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Hide all-day events")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.hideAllDayEvents === true; onToggled: v => AtollServices.Settings.set("hideAllDayEvents", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Battery indicator")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.showBatteryIndicator === true; onToggled: v => AtollServices.Settings.set("showBatteryIndicator", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Battery percentage inside icon")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.showBatteryPercentInside === true; onToggled: v => AtollServices.Settings.set("showBatteryPercentInside", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Minimalistic battery indicator")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.showMinimalisticBatteryIndicator === true; onToggled: v => AtollServices.Settings.set("showMinimalisticBatteryIndicator", v) }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Devices & Audio") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Music source")
+                        SSegmented {
+                            t: pal
+                            model: ["Auto", "MPRIS", "playerctl"]
+                            segWidth: 78
+                            current: Math.max(0, ["auto", "mpris", "playerctl"].indexOf(AtollServices.Settings.musicSource || "auto"))
+                            onPicked: i => AtollServices.Settings.set("musicSource", ["auto", "mpris", "playerctl"][i])
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Headphone detection")
+                        subtitle: I18n.tr("Reveal the notch when headphones or Bluetooth audio connect")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableHeadphoneDetection !== false; onToggled: v => AtollServices.Settings.set("enableHeadphoneDetection", v) }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Notch Control Center") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Enable Control Center tab")
+                        subtitle: I18n.tr("Show the quick controls and system toggles tab in the notch")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableControlCenter !== false; onToggled: v => AtollServices.Settings.set("enableControlCenter", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Control Center accent")
+                        Row {
+                            spacing: 6
+                            Repeater {
+                                model: ["#e5b567", "#ff9f0a", "#ff453a", "#ff2d55", "#bf5af2", "#0a84ff", "#30d158", "#8e8e93"]
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    readonly property bool sel: String(AtollServices.Settings.controlCenterAccentColor).toLowerCase() === modelData.toLowerCase()
+                                    width: 18; height: 18; radius: 9; color: modelData
+                                    border.width: sel ? 2 : 0; border.color: pal.text
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AtollServices.Settings.set("controlCenterAccent", parent.modelData) }
+                                }
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Show sliders")
+                        subtitle: I18n.tr("Brightness, Volume and Microphone sliders")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.controlCenterShowSliders !== false; onToggled: v => AtollServices.Settings.set("controlCenterShowSliders", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Show media card")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.controlCenterShowMedia !== false; onToggled: v => AtollServices.Settings.set("controlCenterShowMedia", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Show device & record pills")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.controlCenterShowPills !== false; onToggled: v => AtollServices.Settings.set("controlCenterShowPills", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Show notification strip")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.controlCenterShowNotifications !== false; onToggled: v => AtollServices.Settings.set("controlCenterShowNotifications", v) }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Controls & OSD") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("System HUD")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableSystemHUD !== false; onToggled: v => AtollServices.Settings.set("enableSystemHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Volume HUD")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.values.enableSystemHUD !== false; checked: AtollServices.Settings.values.enableVolumeHUD !== false; onToggled: v => AtollServices.Settings.set("enableVolumeHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Brightness HUD")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.values.enableSystemHUD !== false; checked: AtollServices.Settings.values.enableBrightnessHUD !== false; onToggled: v => AtollServices.Settings.set("enableBrightnessHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Keyboard backlight HUD")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.values.enableSystemHUD !== false; checked: AtollServices.Settings.values.enableKeyboardBacklightHUD !== false; onToggled: v => AtollServices.Settings.set("enableKeyboardBacklightHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Custom OSD")
+                        subtitle: I18n.tr("Replace the desktop OSD with the notch overlay")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableCustomOSD !== false; onToggled: v => AtollServices.Settings.set("enableCustomOSD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Vertical layout")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableVerticalHUD === true; onToggled: v => AtollServices.Settings.set("enableVerticalHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Circular layout")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableCircularHUD === true; onToggled: v => AtollServices.Settings.set("enableCircularHUD", v) }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Battery & Caffeinate") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Power status notifications")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.showPowerStatusNotifications !== false; onToggled: v => AtollServices.Settings.set("showPowerStatusNotifications", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Charging HUD")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.showChargingBatteryHUD !== false; onToggled: v => AtollServices.Settings.set("showChargingBatteryHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Low battery HUD")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.showLowBatteryHUD !== false; onToggled: v => AtollServices.Settings.set("showLowBatteryHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Fully charged HUD")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.showFullBatteryHUD !== false; onToggled: v => AtollServices.Settings.set("showFullBatteryHUD", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Enable caffeinate")
+                        subtitle: I18n.tr("Keep the machine awake using systemd-inhibit")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableCaffeinate === true; onToggled: v => AtollServices.Settings.set("enableCaffeinate", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Show caffeinate icon in notch")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.values.enableCaffeinate === true; checked: AtollServices.Settings.values.showCaffeinateIcon !== false; onToggled: v => AtollServices.Settings.set("showCaffeinateIcon", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Caffeinate default duration")
+                        SPopUp {
+                            t: pal; enabled: AtollServices.Settings.values.enableCaffeinate === true
+                            model: ["Indefinitely", "15 minutes", "30 minutes", "1 hour", "2 hours"]
+                            readonly property var ids: ["indefinite", "15m", "30m", "1h", "2h"]
+                            current: Math.max(0, ids.indexOf(String(AtollServices.Settings.values.caffeinateDefaultDuration || "indefinite")))
+                            onPicked: i => AtollServices.Settings.set("caffeinateDefaultDuration", ids[i])
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Keep display awake")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.values.enableCaffeinate === true; checked: AtollServices.Settings.values.caffeinateKeepsDisplayAwake === true; onToggled: v => AtollServices.Settings.set("caffeinateKeepsDisplayAwake", v) }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Timer & Calendar") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Enable timer")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableTimerFeature !== false; onToggled: v => AtollServices.Settings.set("enableTimerFeature", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Timer display mode")
+                        SSegmented {
+                            t: pal; enabled: AtollServices.Settings.values.enableTimerFeature !== false
+                            model: ["Dedicated tab", "Live activity"]
+                            segWidth: 104
+                            current: (AtollServices.Settings.values.timerDisplayMode === "liveActivity") ? 1 : 0
+                            onPicked: i => AtollServices.Settings.set("timerDisplayMode", i === 1 ? "liveActivity" : "tab")
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Beside calendar display")
+                        SSegmented {
+                            t: pal; model: ["Clock", "Tasks"]; segWidth: 84
+                            current: (AtollServices.Settings.str("calendarRightPane", "clock") === "tasks") ? 1 : 0
+                            onPicked: i => AtollServices.Settings.set("calendarRightPane", i === 1 ? "tasks" : "clock")
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Calendar file (.ics)")
+                        TextField {
+                            width: 190; implicitHeight: 28
+                            text: AtollServices.Settings.calendarPath
+                            color: pal.text; font.family: pal.fam; font.pixelSize: 12
+                            background: Rectangle { radius: 7; color: pal.hover; border.width: 1; border.color: activeFocus ? pal.accent : pal.cardBorder }
+                            onTextEdited: AtollServices.Settings.set("calendarPath", text)
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Upcoming events shown")
+                        SSlider {
+                            t: pal; from: 1; to: 12; stepSize: 1
+                            value: AtollServices.Settings.calendarUpcomingCount
+                            leftLabel: "1"; rightLabel: String(AtollServices.Settings.calendarUpcomingCount)
+                            onMoved: v => AtollServices.Settings.set("calendarUpcomingCount", Math.round(v))
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Notes & Quick Tools") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Enable notes")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableNotes === true; onToggled: v => AtollServices.Settings.set("enableNotes", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Note pinning")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.notesEnabled; checked: AtollServices.Settings.values.enableNotePinning !== false; onToggled: v => AtollServices.Settings.set("enableNotePinning", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Note search")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.notesEnabled; checked: AtollServices.Settings.values.enableNoteSearch === true; onToggled: v => AtollServices.Settings.set("enableNoteSearch", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Color filtering")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.notesEnabled; checked: AtollServices.Settings.values.enableNoteColorFiltering === true; onToggled: v => AtollServices.Settings.set("enableNoteColorFiltering", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Create from clipboard")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.notesEnabled; checked: AtollServices.Settings.values.enableCreateFromClipboard !== false; onToggled: v => AtollServices.Settings.set("enableCreateFromClipboard", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Show character count")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.notesEnabled; checked: AtollServices.Settings.values.enableNoteCharCount !== false; onToggled: v => AtollServices.Settings.set("enableNoteCharCount", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Enable Snippets")
+                        subtitle: I18n.tr("Quick-copy text & masked secret snippets in the notch")
+                        SSwitch { t: pal; checked: AtollServices.Settings.snippetsEnabled; onToggled: v => AtollServices.Settings.set("enableSnippets", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Enable Scratchpad")
+                        subtitle: I18n.tr("Auto-saved quick scratchpad tab in the notch")
+                        SSwitch { t: pal; checked: AtollServices.Settings.scratchpadEnabled; onToggled: v => AtollServices.Settings.set("enableScratchpad", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Enable Teleprompter")
+                        subtitle: I18n.tr("Auto-scrolling script teleprompter below your camera")
+                        SSwitch { t: pal; checked: AtollServices.Settings.teleprompterEnabled; onToggled: v => AtollServices.Settings.set("enableTeleprompter", v) }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Clipboard, Color Picker & Shelf") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Enable clipboard manager")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableClipboardManager !== false; onToggled: v => AtollServices.Settings.set("enableClipboardManager", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Show clipboard icon in notch")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.clipboardEnabled; checked: AtollServices.Settings.values.showClipboardIcon !== false; onToggled: v => AtollServices.Settings.set("showClipboardIcon", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Clipboard display mode")
+                        SPopUp {
+                            t: pal; enabled: AtollServices.Settings.clipboardEnabled
+                            model: ["Popover", "Panel", "Separate Tab", "Notch Tab"]
+                            readonly property var ids: ["popover", "panel", "separateTab", "notchTab"]
+                            current: Math.max(0, ids.indexOf(AtollServices.Settings.clipboardMode))
+                            onPicked: i => AtollServices.Settings.set("clipboardDisplayMode", ids[i])
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Clipboard history size")
+                        SSlider {
+                            t: pal; enabled: AtollServices.Settings.clipboardEnabled
+                            from: 1; to: 10; stepSize: 1
+                            value: AtollServices.Settings.num("clipboardHistorySize", 5)
+                            leftLabel: "1"; rightLabel: String(Math.round(AtollServices.Settings.num("clipboardHistorySize", 5)))
+                            onMoved: v => AtollServices.Settings.set("clipboardHistorySize", Math.round(v))
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Persist clipboard history")
+                        SSwitch { t: pal; enabled: AtollServices.Settings.clipboardEnabled; checked: AtollServices.Settings.values.persistClipboardHistory !== false; onToggled: v => AtollServices.Settings.set("persistClipboardHistory", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Enable colour picker")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableColorPickerFeature === true; onToggled: v => AtollServices.Settings.set("enableColorPickerFeature", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Color picker display mode")
+                        SSegmented {
+                            t: pal; enabled: AtollServices.Settings.colorPickerEnabled
+                            model: ["Panel", "Popover"]; segWidth: 84
+                            current: (AtollServices.Settings.values.colorPickerDisplayMode === "popover") ? 1 : 0
+                            onPicked: i => AtollServices.Settings.set("colorPickerDisplayMode", i === 1 ? "popover" : "panel")
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Color copy format")
+                        SPopUp {
+                            t: pal; enabled: AtollServices.Settings.colorPickerEnabled
+                            model: ["HEX", "RGB", "RGBA", "HSL", "HSV"]
+                            readonly property var ids: ["hex", "rgb", "rgba", "hsl", "hsv"]
+                            current: Math.max(0, ids.indexOf(AtollServices.Settings.str("colorPickerFormat", "hex")))
+                            onPicked: i => AtollServices.Settings.set("colorPickerFormat", ids[i])
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Enable shelf")
+                        subtitle: I18n.tr("Drop files onto the notch to stash them")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.enableShelf === true; onToggled: v => AtollServices.Settings.set("enableShelf", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Shelf max items")
+                        SSlider {
+                            t: pal; enabled: AtollServices.Settings.shelf
+                            from: 1; to: 30; stepSize: 1
+                            value: AtollServices.Settings.num("shelfMaxItems", 12)
+                            leftLabel: "1"; rightLabel: String(Math.round(AtollServices.Settings.num("shelfMaxItems", 12)))
+                            onMoved: v => AtollServices.Settings.set("shelfMaxItems", Math.round(v))
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Stats, AI Usage & Terminal") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Stats refresh interval")
+                        SSlider {
+                            t: pal; from: 0.5; to: 5.0; stepSize: 0.5
+                            value: AtollServices.Settings.statsInterval
+                            leftLabel: "0.5 s"; rightLabel: Number(AtollServices.Settings.statsInterval).toFixed(1) + " s"
+                            onMoved: v => AtollServices.Settings.set("statsInterval", Math.round(v * 10) / 10)
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("CPU sensor")
+                        SSwitch { t: pal; checked: AtollServices.Settings.statsShowCPU; onToggled: v => AtollServices.Settings.set("statsShowCPU", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Memory sensor")
+                        SSwitch { t: pal; checked: AtollServices.Settings.statsShowMemory; onToggled: v => AtollServices.Settings.set("statsShowMemory", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("GPU sensor")
+                        SSwitch { t: pal; checked: AtollServices.Settings.statsShowGPU; onToggled: v => AtollServices.Settings.set("statsShowGPU", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Network sensor")
+                        SSwitch { t: pal; checked: AtollServices.Settings.statsShowNetwork; onToggled: v => AtollServices.Settings.set("statsShowNetwork", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Disk sensor")
+                        SSwitch { t: pal; checked: AtollServices.Settings.statsShowDisk; onToggled: v => AtollServices.Settings.set("statsShowDisk", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("LLM Usage Monitor")
+                        subtitle: I18n.tr("Adds a Usage tab tracking token spend across AI providers")
+                        SSwitch { t: pal; checked: AtollServices.Settings.llmUsageEnabled; onToggled: v => AtollServices.Settings.set("enableLLMUsageFeature", v) }
+                    }
+                    Repeater {
+                        model: AtollServices.Settings.llmUsageEnabled ? AtollServices.Settings.llmProviders : []
+                        delegate: SRow {
+                            required property var modelData
+                            t: pal; title: modelData.name
+                            SSwitch {
+                                t: pal
+                                checked: AtollServices.Settings.values[modelData.key] === true
+                                onToggled: v => AtollServices.Settings.set(modelData.key, v)
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Enable terminal tab")
+                        SSwitch { t: pal; checked: AtollServices.Settings.terminalEnabled; onToggled: v => AtollServices.Settings.set("enableTerminalFeature", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Terminal shell")
+                        SSegmented {
+                            t: pal; enabled: AtollServices.Settings.terminalEnabled
+                            model: ["bash", "zsh", "fish", "sh"]; segWidth: 56
+                            current: Math.max(0, ["bash", "zsh", "fish", "sh"].indexOf(AtollServices.Settings.terminalShell || "bash"))
+                            onPicked: i => AtollServices.Settings.set("terminalShell", ["bash", "zsh", "fish", "sh"][i])
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Terminal emulator")
+                        SPopUp {
+                            t: pal; enabled: AtollServices.Settings.terminalEnabled
+                            model: ["Auto", "kitty", "foot", "ghostty", "wezterm", "alacritty", "konsole", "xterm"]
+                            readonly property var ids: ["auto", "kitty", "foot", "ghostty", "wezterm", "alacritty", "konsole", "xterm"]
+                            current: Math.max(0, ids.indexOf(AtollServices.Settings.str("terminalEmulator", "auto")))
+                            onPicked: i => AtollServices.Settings.set("terminalEmulator", ids[i])
+                        }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Terminal quick commands")
+                        TextField {
+                            width: 190; implicitHeight: 28
+                            enabled: AtollServices.Settings.terminalEnabled
+                            placeholderText: "htop, ls -la ~, df -h"
+                            placeholderTextColor: pal.text3
+                            text: AtollServices.Settings.str("terminalQuickCommands", "")
+                            color: pal.text; font.family: pal.fam; font.pixelSize: 12
+                            background: Rectangle { radius: 7; color: pal.hover; border.width: 1; border.color: activeFocus ? pal.accent : pal.cardBorder }
+                            onTextEdited: AtollServices.Settings.set("terminalQuickCommands", text)
                         }
                     }
                 }
@@ -2055,6 +3225,45 @@ Scope {
             id: paneDock
             Column {
                 spacing: 10
+
+                SLabel { t: pal; header: true; text: I18n.tr("Atoll Dock Engine") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal; title: I18n.tr("Enable Dock")
+                        subtitle: I18n.tr("Display the dock on your screen")
+                        SSwitch { t: pal; checked: AtollServices.Settings.values.dockEnabled !== false; onToggled: v => AtollServices.Settings.set("dockEnabled", v) }
+                    }
+                    SRow {
+                        t: pal; title: I18n.tr("Dock style")
+                        subtitle: I18n.tr("Switch between Extensive (ii Modular Island) and Minimal (MacShell Dock)")
+                        SSegmented {
+                            t: pal; model: ["Extensive", "Minimal"]; segWidth: 92
+                            current: (AtollServices.Settings.dockStyle === "macshell") ? 1 : 0
+                            onPicked: i => AtollServices.Settings.set("dockStyle", i === 1 ? "macshell" : "ii")
+                        }
+                    }
+                    SRow {
+                        t: pal; visible: AtollServices.Settings.dockStyle === "ii"; title: I18n.tr("Platter architecture")
+                        SSegmented {
+                            t: pal; model: ["Liquid Glass", "Islands", "Matte"]; segWidth: 88
+                            current: Math.max(0, ["mac", "island", "matte"].indexOf(AtollServices.Settings.dockPlatterStyle || "mac"))
+                            onPicked: i => {
+                                var v = ["mac", "island", "matte"][i];
+                                AtollServices.Settings.set("dockPlatterStyle", v);
+                                AtollServices.Settings.set("dockIslands", v === "island");
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal; visible: AtollServices.Settings.dockStyle === "ii"; title: I18n.tr("Position")
+                        SSegmented {
+                            t: pal; model: ["Bottom", "Top", "Left", "Right"]; segWidth: 64
+                            current: Math.max(0, ["bottom", "top", "left", "right"].indexOf(AtollServices.Settings.dockPosition || "bottom"))
+                            onPicked: i => AtollServices.Settings.set("dockPosition", ["bottom", "top", "left", "right"][i])
+                        }
+                    }
+                }
 
                 // live preview
                 Rectangle {
@@ -3959,7 +5168,86 @@ Scope {
                 id: lockPane
                 spacing: 10
                 property string slot: "top"
-                Component.onCompleted: slotGet.running = true
+                readonly property string repoDir: decodeURIComponent(String(Quickshell.shellDir).replace(/^file:\/\//, ""))
+                property var cfg: ({
+                    face_unlock_enabled: true,
+                    fingerprint_unlock_enabled: true,
+                    match_threshold: 0.63,
+                    liveness_mode: "light",
+                    edge_light_enabled: true,
+                    edge_light_sensitivity: "normal",
+                    trusted_ssids: [],
+                    trusted_places_enabled: false,
+                    places_show_lock_notice: true,
+                    trigger_on_wake: true,
+                    trigger_on_lock: true,
+                    trigger_on_space: false,
+                    farther_distance: false,
+                    play_unlock_sound: true,
+                    animation_color: "#3499FF",
+                    unlock_animation_style: "original",
+                    default_camera_index: 0,
+                    builtin_display_camera_index: -1,
+                    external_display_camera_index: -1,
+                    auto_lock_days: 30
+                })
+                property var identities: []
+                property var enrolledFingers: []
+                property string activeWifi: ""
+                property var cameras: [{ index: 0, name: "Default Camera (/dev/video0)" }]
+                property string newIdentityName: Quickshell.env("USER") || "User"
+                property string editingIdentityId: ""
+                property bool confirmClear: false
+
+                function runCli(args) {
+                    if (cliProc.running) cliProc.running = false;
+                    cliProc.command = [lockPane.repoDir + "/.venv/bin/python", "-m", "backend.glance_cli"].concat(args);
+                    cliProc.running = true;
+                }
+                function setCfg(patch) {
+                    var next = Object.assign({}, lockPane.cfg);
+                    for (var k in patch) next[k] = patch[k];
+                    lockPane.cfg = next;
+                    runCli(["set-config", JSON.stringify(patch)]);
+                }
+                function enrollUnderNotch() {
+                    var clean = (newIdentityName || "").trim() || "User";
+                    AtollServices.Settings.faceEnrollRequested(clean);
+                    glanceRefreshTimer.restart();
+                }
+
+                Component.onCompleted: {
+                    slotGet.running = true;
+                    runCli(["get-all"]);
+                }
+                Timer {
+                    id: glanceRefreshTimer
+                    interval: 2500
+                    repeat: true
+                    running: lockPane.visible
+                    onTriggered: if (!cliProc.running) lockPane.runCli(["get-all"])
+                }
+                Process {
+                    id: cliProc
+                    running: false
+                    workingDirectory: lockPane.repoDir
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            try {
+                                var data = JSON.parse(text.trim());
+                                if (data.config) {
+                                    lockPane.cfg = data.config;
+                                    AtollServices.Settings.set("glanceFaceEnabled", data.config.face_unlock_enabled !== false);
+                                    AtollServices.Settings.set("glanceFingerprintEnabled", data.config.fingerprint_unlock_enabled !== false);
+                                }
+                                if (data.identities) lockPane.identities = data.identities;
+                                if (data.enrolledFingers) lockPane.enrolledFingers = data.enrolledFingers;
+                                lockPane.activeWifi = data.activeWifi || "";
+                                if (data.cameras && data.cameras.length > 0) lockPane.cameras = data.cameras;
+                            } catch (e) {}
+                        }
+                    }
+                }
                 Process { id: slotGet; command: ["sh", "-c", "jq -r '.mediaSlot // \"top\"' \"$HOME/.config/maclock/settings.json\" 2>/dev/null || echo top"]
                           stdout: StdioCollector { onStreamFinished: lockPane.slot = text.trim() === "bottom" ? "bottom" : "top" } }
                 SCard {
@@ -4128,6 +5416,352 @@ Scope {
                         }
                     }
                     SButton { t: pal; text: "Lock Screen Now"; onClicked: { root.hideWin(prefsWindow); Quickshell.execDetached(["loginctl", "lock-session"]); } }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Biometric Unlock") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Face Unlock (Glance)")
+                        subtitle: I18n.tr("Unlock with your webcam and 512-dim ArcFace recognition")
+                        SSwitch {
+                            t: pal
+                            checked: lockPane.cfg.face_unlock_enabled !== false
+                            onToggled: v => {
+                                AtollServices.Settings.set("glanceFaceEnabled", v);
+                                lockPane.setCfg({ face_unlock_enabled: v });
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Fingerprint Unlock (fprintd)")
+                        subtitle: I18n.tr("Scan your enrolled finger on the lock screen")
+                        SSwitch {
+                            t: pal
+                            checked: lockPane.cfg.fingerprint_unlock_enabled !== false
+                            onToggled: v => {
+                                AtollServices.Settings.set("glanceFingerprintEnabled", v);
+                                lockPane.setCfg({ fingerprint_unlock_enabled: v });
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        visible: lockPane.cfg.fingerprint_unlock_enabled !== false
+                        title: I18n.tr("Enrolled fingers")
+                        subtitle: lockPane.enrolledFingers.length > 0
+                                  ? ("Active: " + lockPane.enrolledFingers.join(", "))
+                                  : "No fingers enrolled yet — run `fprintd-enroll` in terminal"
+                        SButton { t: pal; text: I18n.tr("Refresh"); onClicked: lockPane.runCli(["get-all"]) }
+                    }
+                }
+
+                SLabel { t: pal; visible: lockPane.cfg.face_unlock_enabled !== false; header: true; text: I18n.tr("Enrolled Faces") }
+                SCard {
+                    t: pal
+                    visible: lockPane.cfg.face_unlock_enabled !== false
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Enroll new face")
+                        subtitle: I18n.tr("Expands the top notch for 9-direction camera registration")
+                        Row {
+                            spacing: 8
+                            TextField {
+                                width: 120; implicitHeight: 28
+                                text: lockPane.newIdentityName
+                                placeholderText: "Name"
+                                placeholderTextColor: pal.text3
+                                color: pal.text
+                                font.family: pal.fam; font.pixelSize: 12
+                                background: Rectangle { radius: 7; color: pal.hover; border.width: 1; border.color: activeFocus ? pal.accent : pal.cardBorder }
+                                onTextEdited: lockPane.newIdentityName = text
+                            }
+                            SButton { t: pal; text: I18n.tr("+ Enroll Under Notch"); onClicked: lockPane.enrollUnderNotch() }
+                        }
+                    }
+                    Repeater {
+                        model: lockPane.identities
+                        delegate: SRow {
+                            id: identRow
+                            required property var modelData
+                            t: pal
+                            title: modelData.name
+                            subtitle: modelData.sampleCount + "/9 encrypted ArcFace angles"
+                            Row {
+                                spacing: 8
+                                TextField {
+                                    visible: lockPane.editingIdentityId === identRow.modelData.id
+                                    width: 100; implicitHeight: 26
+                                    text: identRow.modelData.name
+                                    color: pal.text
+                                    font.family: pal.fam; font.pixelSize: 12
+                                    background: Rectangle { radius: 7; color: pal.hover; border.width: 1; border.color: pal.accent }
+                                    onAccepted: {
+                                        lockPane.runCli(["rename-identity", identRow.modelData.id, text]);
+                                        lockPane.editingIdentityId = "";
+                                    }
+                                }
+                                SButton {
+                                    t: pal
+                                    text: lockPane.editingIdentityId === identRow.modelData.id ? I18n.tr("Cancel") : I18n.tr("Rename")
+                                    onClicked: lockPane.editingIdentityId = (lockPane.editingIdentityId === identRow.modelData.id) ? "" : identRow.modelData.id
+                                }
+                                SSwitch {
+                                    t: pal
+                                    checked: identRow.modelData.enabled
+                                    onToggled: v => lockPane.runCli(["toggle-identity", identRow.modelData.id, v ? "1" : "0"])
+                                }
+                                SButton { t: pal; text: I18n.tr("Delete"); onClicked: lockPane.runCli(["delete-identity", identRow.modelData.id]) }
+                            }
+                        }
+                    }
+                }
+
+                SLabel { t: pal; visible: lockPane.cfg.face_unlock_enabled !== false; header: true; text: I18n.tr("Unlock & Triggers") }
+                SCard {
+                    t: pal
+                    visible: lockPane.cfg.face_unlock_enabled !== false
+                    SRow {
+                        t: pal
+                        title: I18n.tr("On wake")
+                        subtitle: I18n.tr("Start Face ID scan automatically when display wakes")
+                        SSwitch {
+                            t: pal
+                            checked: lockPane.cfg.trigger_on_wake !== false
+                            onToggled: v => {
+                                if (!v && !lockPane.cfg.trigger_on_lock && !lockPane.cfg.trigger_on_space) return;
+                                lockPane.setCfg({ trigger_on_wake: v });
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("On lock")
+                        subtitle: I18n.tr("Start Face ID scan immediately when lock overlay opens")
+                        SSwitch {
+                            t: pal
+                            checked: lockPane.cfg.trigger_on_lock !== false
+                            onToggled: v => {
+                                if (!v && !lockPane.cfg.trigger_on_wake && !lockPane.cfg.trigger_on_space) return;
+                                lockPane.setCfg({ trigger_on_lock: v });
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("On spacebar")
+                        subtitle: I18n.tr("Trigger scan when pressing Space on the lock screen")
+                        SSwitch {
+                            t: pal
+                            checked: !!lockPane.cfg.trigger_on_space
+                            onToggled: v => {
+                                if (!v && !lockPane.cfg.trigger_on_wake && !lockPane.cfg.trigger_on_lock) return;
+                                lockPane.setCfg({ trigger_on_space: v });
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Similarity threshold")
+                        subtitle: I18n.tr("0.58 Less strict · 0.63 Default · 0.68 More strict")
+                        SSlider {
+                            t: pal; from: 0.50; to: 0.80; stepSize: 0.01
+                            value: Number(lockPane.cfg.match_threshold || 0.63)
+                            leftLabel: "0.50"
+                            rightLabel: Number(lockPane.cfg.match_threshold || 0.63).toFixed(2)
+                            onMoved: val => lockPane.setCfg({ match_threshold: Math.round(val * 100) / 100 })
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Farther detection distance")
+                        subtitle: I18n.tr("Allow recognition when sitting farther from the webcam")
+                        SSwitch {
+                            t: pal
+                            checked: !!lockPane.cfg.farther_distance
+                            onToggled: v => lockPane.setCfg({ farther_distance: v })
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Unlock sound")
+                        SSwitch {
+                            t: pal
+                            checked: lockPane.cfg.play_unlock_sound !== false
+                            onToggled: v => lockPane.setCfg({ play_unlock_sound: v })
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Liveness anti-spoofing")
+                        SSegmented {
+                            t: pal
+                            model: ["Off", "Light", "Heavy"]
+                            segWidth: 70
+                            current: Math.max(0, ["off", "light", "heavy"].indexOf(lockPane.cfg.liveness_mode || "light"))
+                            onPicked: i => lockPane.setCfg({ liveness_mode: ["off", "light", "heavy"][i] })
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Notch unlock style")
+                        subtitle: I18n.tr("Original drops into a rounded square; Minimal flanks the closed notch")
+                        SSegmented {
+                            t: pal
+                            model: ["Original", "Minimal"]
+                            segWidth: 84
+                            current: (lockPane.cfg.unlock_animation_style === "minimal") ? 1 : 0
+                            onPicked: i => {
+                                var v = i === 1 ? "minimal" : "original";
+                                AtollServices.Settings.set("glanceUnlockStyle", v);
+                                lockPane.setCfg({ unlock_animation_style: v });
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Animation accent color")
+                        Row {
+                            spacing: 8
+                            Repeater {
+                                model: ["#3499FF", "#30D158", "#BF5AF2", "#FF9F0A", "#FF375F", "#FFFFFF"]
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    readonly property bool picked: (lockPane.cfg.animation_color || "#3499FF").toUpperCase() === modelData
+                                    width: 22; height: 22; radius: 11
+                                    color: modelData
+                                    border.width: picked ? 2.5 : 1
+                                    border.color: picked ? pal.accent : Qt.rgba(0, 0, 0, 0.2)
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lockPane.setCfg({ animation_color: modelData }) }
+                                }
+                            }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Edge Light auto-trigger")
+                        subtitle: I18n.tr("Softly glow screen edges on lock overlay in low light")
+                        SSwitch {
+                            t: pal
+                            checked: lockPane.cfg.edge_light_enabled !== false
+                            onToggled: v => lockPane.setCfg({ edge_light_enabled: v })
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Edge Light sensitivity")
+                        SSegmented {
+                            t: pal
+                            model: ["Normal", "Sensitive"]
+                            segWidth: 84
+                            current: (lockPane.cfg.edge_light_sensitivity === "sensitive") ? 1 : 0
+                            onPicked: i => {
+                                var v = i === 1 ? "sensitive" : "normal";
+                                lockPane.setCfg({ edge_light_sensitivity: v, edge_light_threshold: v === "sensitive" ? 0.36 : 0.28 });
+                            }
+                        }
+                    }
+                }
+
+                SLabel { t: pal; header: true; text: I18n.tr("Trusted Places") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Enable Trusted Places")
+                        subtitle: I18n.tr("Pause Face ID outside your trusted Wi-Fi SSIDs")
+                        SSwitch {
+                            t: pal
+                            checked: !!lockPane.cfg.trusted_places_enabled
+                            onToggled: v => lockPane.setCfg({ trusted_places_enabled: v })
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Show paused notice on lock screen")
+                        SSwitch {
+                            t: pal
+                            checked: lockPane.cfg.places_show_lock_notice !== false
+                            onToggled: v => lockPane.setCfg({ places_show_lock_notice: v })
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Add Wi-Fi SSID")
+                        subtitle: lockPane.activeWifi ? ("Connected: " + lockPane.activeWifi) : "No active Wi-Fi detected"
+                        Row {
+                            spacing: 6
+                            SButton { t: pal; text: I18n.tr("Add Current"); enabled: lockPane.activeWifi.length > 0; onClicked: lockPane.runCli(["add-current-wifi"]) }
+                            TextField {
+                                id: lockManualSsid
+                                width: 110; implicitHeight: 28
+                                placeholderText: "SSID…"
+                                placeholderTextColor: pal.text3
+                                color: pal.text
+                                font.family: pal.fam; font.pixelSize: 12
+                                background: Rectangle { radius: 7; color: pal.hover; border.width: 1; border.color: activeFocus ? pal.accent : pal.cardBorder }
+                                onAccepted: {
+                                    if (text.trim().length > 0) { lockPane.runCli(["add-ssid", text.trim()]); text = ""; }
+                                }
+                            }
+                            SButton {
+                                t: pal; text: I18n.tr("Add")
+                                onClicked: { if (lockManualSsid.text.trim().length > 0) { lockPane.runCli(["add-ssid", lockManualSsid.text.trim()]); lockManualSsid.text = ""; } }
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: lockPane.cfg.trusted_ssids || []
+                        delegate: SRow {
+                            required property string modelData
+                            t: pal; title: modelData
+                            SButton { t: pal; text: I18n.tr("Remove"); onClicked: lockPane.runCli(["remove-ssid", modelData]) }
+                        }
+                    }
+                }
+
+                SLabel { t: pal; visible: lockPane.cfg.face_unlock_enabled !== false; header: true; text: I18n.tr("Camera & Security") }
+                SCard {
+                    t: pal
+                    SRow {
+                        t: pal
+                        visible: lockPane.cfg.face_unlock_enabled !== false
+                        title: I18n.tr("Default webcam")
+                        SPopUp {
+                            t: pal
+                            model: lockPane.cameras.map(function (c) { return c.name; })
+                            current: {
+                                var idx = lockPane.cfg.default_camera_index || 0;
+                                for (var i = 0; i < lockPane.cameras.length; i++) if (lockPane.cameras[i].index === idx) return i;
+                                return 0;
+                            }
+                            onPicked: i => { if (lockPane.cameras[i]) lockPane.setCfg({ default_camera_index: lockPane.cameras[i].index }); }
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Auto-lock idle timer")
+                        SSegmented {
+                            t: pal
+                            model: ["7d", "14d", "30d", "Never"]
+                            segWidth: 62
+                            current: Math.max(0, [7, 14, 30, 0].indexOf(lockPane.cfg.auto_lock_days !== undefined ? lockPane.cfg.auto_lock_days : 30))
+                            onPicked: i => lockPane.setCfg({ auto_lock_days: [7, 14, 30, 0][i] })
+                        }
+                    }
+                    SRow {
+                        t: pal
+                        title: I18n.tr("Clear all biometric data")
+                        subtitle: I18n.tr("Wipes encrypted face embeddings, keyring key, and settings")
+                        Row {
+                            spacing: 6
+                            SButton { t: pal; visible: !lockPane.confirmClear; text: I18n.tr("Clear All Data"); onClicked: lockPane.confirmClear = true }
+                            SButton { t: pal; visible: lockPane.confirmClear; text: I18n.tr("Confirm Wipe"); onClicked: { lockPane.runCli(["clear-all"]); lockPane.confirmClear = false; } }
+                            SButton { t: pal; visible: lockPane.confirmClear; text: I18n.tr("Cancel"); onClicked: lockPane.confirmClear = false }
+                        }
+                    }
                 }
             }
         }
@@ -4658,7 +6292,7 @@ Scope {
                         SButton {
                             t: pal
                             text: I18n.tr("Open\u2026")
-                            onClicked: { if (root.hub && root.hub.installer) { root.hideWin(prefsWindow); root.hub.installer.open(); } }
+                            onClicked: { if (root.hub && root.hub.withApp) { root.hideWin(prefsWindow); root.hub.withApp("installer", function (inst) { inst.open(); }); } }
                         }
                     }
                 }
@@ -4777,8 +6411,8 @@ Scope {
                                 id: careMa
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    if (root.hub && root.hub.player)
-                                        root.hub.player.playYoutube("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "AppleCare+ \u2014 Terms and Conditions");
+                                    if (root.hub && root.hub.withApp)
+                                        root.hub.withApp("player", function (pl) { pl.playYoutube("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "AppleCare+ \u2014 Terms and Conditions"); });
                                     if (root.bar) root.bar.playSound("pop", 0.7);
                                 }
                             }
@@ -4894,7 +6528,7 @@ Scope {
     }
 
     // ── settings persistence (~/.config/macdock/settings.json) ──
-    readonly property string settingsSig: [dockEnabled, windowsFloat, minimizeEffect, minimizeSecs, cursorTheme, cursorSize, iconStyle, iconTint, hotspotSsid, hotspotPass, hotspotBand, iconSizePref, magnification, magnificationEnabled, spacing, margin,
+    readonly property string settingsSig: [dockEnabled, windowsFloat, minimizeEffect, minimizeSecs, cursorTheme, cursorSize, iconStyle, iconTint, iconTintStrength, iconTintAdaptive, hotspotSsid, hotspotPass, hotspotBand, iconSizePref, magnification, magnificationEnabled, spacing, margin,
         cornerRadius, darkMode, glassOpacity, glassBlur, glassLiquid, dockStyle, wallpaperPath, String(accent), fontFamily, hideMode, hideDelay, monitor,
         showTrash, showDownloads, showLabels, showIndicators, bounceOnLaunch, showThumbs, windowCapture, dockWidgetsEnabled, JSON.stringify(dockWidgetIds), JSON.stringify(dockWidgetWide)].join("|")
     property bool settingsReady: false
@@ -4910,7 +6544,7 @@ Scope {
 
     function saveSettings() {
         var o = {
-            dockEnabled: dockEnabled, windowsFloat: windowsFloat, shortcuts: shortcuts, hyprBinds: hyprBinds, pinnedFolders: pinnedFolders, desktopIcons: desktopIcons, iconMode: iconMode, pinMigTahoe: pinMigTahoe, minimizeEffect: minimizeEffect, minimizeSecs: minimizeSecs, cursorTheme: cursorTheme, cursorSize: cursorSize, iconStyle: iconStyle, iconTint: iconTint, hotspotSsid: hotspotSsid, hotspotPass: hotspotPass, hotspotBand: hotspotBand, iconSize: iconSizePref, magnification: magnification, magnificationEnabled: magnificationEnabled,
+            dockEnabled: dockEnabled, windowsFloat: windowsFloat, shortcuts: shortcuts, hyprBinds: hyprBinds, pinnedFolders: pinnedFolders, desktopIcons: desktopIcons, iconMode: iconMode, pinMigTahoe: pinMigTahoe, minimizeEffect: minimizeEffect, minimizeSecs: minimizeSecs, cursorTheme: cursorTheme, cursorSize: cursorSize, iconStyle: iconStyle, iconTint: iconTint, iconTintStrength: iconTintStrength, iconTintAdaptive: iconTintAdaptive, iconAdaptiveColor: iconAdaptiveColor, hotspotSsid: hotspotSsid, hotspotPass: hotspotPass, hotspotBand: hotspotBand, iconSize: iconSizePref, magnification: magnification, magnificationEnabled: magnificationEnabled,
             spacing: spacing, margin: margin, cornerRadius: cornerRadius,
             darkMode: darkMode, glassOpacity: glassOpacity, dockStyle: dockStyle, wallpaperPath: wallpaperPath, glassDebug: glassDebug,
             glassRim: glassRim, glassGrain: glassGrain, glassLiquid: glassLiquid, glassBlur: glassBlur,
@@ -4918,7 +6552,8 @@ Scope {
             hideMode: hideMode, hideDelay: hideDelay, monitor: monitor,
             showTrash: showTrash, showDownloads: showDownloads, showLabels: showLabels, showIndicators: showIndicators,
             bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, windowCapture: windowCapture,
-            dockWidgetsEnabled: dockWidgetsEnabled, dockWidgetIds: dockWidgetIds, dockWidgetWide: dockWidgetWide
+            dockWidgetsEnabled: dockWidgetsEnabled, dockWidgetIds: dockWidgetIds, dockWidgetWide: dockWidgetWide,
+            customIcons: customIcons
         };
         settingsStore.setText(JSON.stringify(o, null, 2));
     }
@@ -4929,7 +6564,7 @@ Scope {
                     "darkMode", "glassOpacity", "dockStyle", "wallpaperPath", "glassDebug", "glassRim", "glassGrain", "glassLiquid", "glassBlur", "accent", "fontFamily", "hideMode", "hideDelay", "monitor",
                     "showTrash", "showDownloads", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "windowCapture", "pinMigTahoe",
                     "dockWidgetsEnabled", "dockWidgetIds", "dockWidgetWide",
-                    "hotspotSsid", "hotspotPass", "hotspotBand", "minimizeEffect", "minimizeSecs", "iconStyle", "iconTint", "cursorTheme", "cursorSize"];
+                    "hotspotSsid", "hotspotPass", "hotspotBand", "minimizeEffect", "minimizeSecs", "iconStyle", "iconTint", "iconTintStrength", "iconTintAdaptive", "iconAdaptiveColor", "cursorTheme", "cursorSize", "customIcons"];
         for (var i = 0; i < keys.length; i++) {
             if (o[keys[i]] === undefined) continue;
             try { root[keys[i]] = o[keys[i]]; } catch (err) { }
@@ -5011,6 +6646,9 @@ Scope {
     }
     // icon of a dock cell; the Trash switches to the "full" icon while there is something in it
     function cellIconSrc(it) {
+        if (it && it.key && root.customIcons && root.customIcons[it.key]) {
+            return "file://" + root.customIcons[it.key];
+        }
         if (it && it.special === "trash" && trashFull) {
             var p = Quickshell.iconPath("user-trash-full", true);
             if (p !== "") return p;
@@ -5259,6 +6897,14 @@ Scope {
             m.push({ kind: "item", label: wins.length > 0 ? I18n.tr("New Window") : I18n.tr("Open"),
                      run: function () { activate(item, true); } });
         }
+        if (item.kind === "app" && !item.special) {
+            m.push({ kind: "item", label: I18n.tr("Change Icon\u2026"),
+                     run: function () { root.pickCustomIcon(item); } });
+            if (root.customIcons && root.customIcons[item.key]) {
+                m.push({ kind: "item", label: I18n.tr("Reset Icon"),
+                         run: function () { root.resetCustomIcon(item.key); } });
+            }
+        }
         if (wins.length > 0) {
             m.push({ kind: "sep" });
             m.push({ kind: "item", label: I18n.tr("Quit"), run: function () {
@@ -5425,7 +7071,7 @@ Scope {
     // ═════════════ LIQUID GLASS BACKEND ═════════════
     // glassState: "idle" → "building" (qsb running) → "ready" | "failed". "failed" falls back to Normal Blur.
     property string glassState: "idle"
-    readonly property bool liquidActive: dockStyle === "liquid" && glassState === "ready" && !(bar && bar.gaming)
+    readonly property bool liquidActive: dockStyle === "liquid" && glassState === "ready" && !(bar && bar.gaming) && (!hub || hub.liquidGlassEnabled)
     readonly property string glassShaderSrc: decodeURIComponent(Qt.resolvedUrl("liquidglass.frag").toString().replace("file://", ""))
     readonly property string glassShaderOut: configDir + "/liquidglass.frag.qsb"
     readonly property url glassShaderUrl: "file://" + glassShaderOut
@@ -6028,9 +7674,9 @@ Scope {
                                             // it is just sitting there, and 2 fps while it is tucked away
                                             // while the machine is busy building or installing something, the previews
                                             // stop chasing the display's refresh rate and tick along instead
-                                            interval: !sc.onScreen ? 500
-                                                      : (root.underLoad ? 400
-                                                      : ((hh.hovered || ui.menuOpen || ui.stackItem !== null) ? root.frameMs : Math.max(root.frameMs, 66)))
+                                            interval: !sc.onScreen ? 2000
+                                                      : (root.underLoad ? 450
+                                                      : ((hh.hovered || ui.menuOpen || ui.stackItem !== null) ? Math.max(root.frameMs, 33) : 120))
                                             repeat: true
                                             running: sc.wantFrames && sc.captureSource !== null
                                             onTriggered: if (typeof sc.captureFrame === "function") sc.captureFrame()
@@ -6248,16 +7894,11 @@ Scope {
                         }
                     }
 
-                    DockWidgetsStrip {
-                        id: widgetsStrip
-                        hub: root.hub
-                        dockWindow: win
-                        darkMode: root.darkMode
-                        fontFamily: root.fontFamily
-                        accent: root.accent
-                        dockHeight: dock.height
-                        iconSize: root.iconSize
-                        width: Math.min(dock.width - root.hPad * 2, implicitWidth)
+                    Loader {
+                        id: widgetsStripLoader
+                        active: root.dockWidgetsEnabled && root.widgetsMode
+                        asynchronous: true
+                        width: item ? Math.min(dock.width - root.hPad * 2, item.implicitWidth) : 0
                         height: dock.height - 6
                         anchors.verticalCenter: parent.verticalCenter
                         x: (dock.width - width) / 2 + ((root.dockWidgetsEnabled && root.widgetsMode) ? 0 : 90)
@@ -6266,17 +7907,28 @@ Scope {
                         enabled: root.dockWidgetsEnabled && root.widgetsMode
                         Behavior on x { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
                         Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                        onSwitchToApps: root.widgetsMode = false
-                        onOpenSettings: root.openPrefs()
-                        onPopupHoldChanged: held => { root.widgetPopupOpen = held; }
-                        onContextMenuRequested: cx => {
-                            ui.menuCx = cx;
-                            ui.menuModel = [
-                                { kind: "item", label: I18n.tr("Switch to Apps"), run: function () { root.widgetsMode = false; } },
-                                { kind: "sep" },
-                                { kind: "item", label: I18n.tr("Settings\u2026"), run: function () { root.openPrefs(); } }
-                            ];
-                            ui.menuItem = { kind: "widgets" };
+                        sourceComponent: Component {
+                            DockWidgetsStrip {
+                                hub: root.hub
+                                dockWindow: win
+                                darkMode: root.darkMode
+                                fontFamily: root.fontFamily
+                                accent: root.accent
+                                dockHeight: dock.height
+                                iconSize: root.iconSize
+                                onSwitchToApps: root.widgetsMode = false
+                                onOpenSettings: root.openPrefs()
+                                onPopupHoldChanged: held => { root.widgetPopupOpen = held; }
+                                onContextMenuRequested: cx => {
+                                    ui.menuCx = cx;
+                                    ui.menuModel = [
+                                        { kind: "item", label: I18n.tr("Switch to Apps"), run: function () { root.widgetsMode = false; } },
+                                        { kind: "sep" },
+                                        { kind: "item", label: I18n.tr("Settings\u2026"), run: function () { root.openPrefs(); } }
+                                    ];
+                                    ui.menuItem = { kind: "widgets" };
+                                }
+                            }
                         }
                     }
 
@@ -6394,7 +8046,21 @@ Scope {
                                     saturation: root.iconSat
                                     // switching the icon style: a simple fade out and back in (iconSwitch)
                                     opacity: root.iconAlpha * (1 - root.iconSwap)
-                                    brightness: (ma.pressed ? -0.3 : 0.0) + root.iconBright
+                                    brightness: (ma.pressed ? -0.3 : (iconDrop.containsDrag ? 0.22 : 0.0)) + root.iconBright
+                                }
+
+                                DropArea {
+                                    id: iconDrop
+                                    anchors.fill: img
+                                    enabled: !cell.isSep && cell.modelData.kind === "app" && !cell.modelData.special
+                                    onDropped: drop => {
+                                        if (!drop.hasUrls || drop.urls.length === 0) return;
+                                        var u = String(drop.urls[0]);
+                                        if (/\.(icns|png|svg|webp|jpe?g|ico)(\?.*)?$/i.test(u)) {
+                                            root.setCustomIcon(cell.modelData.key, u);
+                                            drop.acceptProposedAction();
+                                        }
+                                    }
                                 }
 
                                 // ── window thumbnail (same box as the icon, so magnification just works) ──
@@ -6421,7 +8087,7 @@ Scope {
                                         // frame every 2 s — live previews of every window were ~8% CPU at idle
                                         live: !ui.tucked && !root.previewHold && !cell.closingWin && hh.hovered
                                         Timer {
-                                            interval: 2000; repeat: true; triggeredOnStart: true
+                                            interval: 250; repeat: false; triggeredOnStart: true
                                             running: !sv.live && !ui.tucked && !root.previewHold && !cell.closingWin && sv.captureSource !== null
                                             onTriggered: if (typeof sv.captureFrame === "function") sv.captureFrame()
                                         }

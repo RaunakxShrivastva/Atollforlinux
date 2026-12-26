@@ -173,6 +173,9 @@ QtObject {
             case "NOTES":     return 200; // clipboard cards / note cards
             case "DOWNLOADS": return 180;
             case "SHELF":     return 220;
+            case "SNIPPETS":  return 200;
+            case "SCRATCHPAD": return 200;
+            case "TELEPROMPTER": return 210;
             case "SECTIONS":  return 260;
             // A guake-style terminal wants all the room it can get; Atoll sizes
             // it up to 40% of the screen height (terminalMaxHeightFraction).

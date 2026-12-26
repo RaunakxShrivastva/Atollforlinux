@@ -446,6 +446,7 @@ Scope {
         barStyle = liquidGlassEnabled ? "liquid" : "blur";
         barGlass = liquidGlassEnabled;
         if (hub) hub.liquidGlassEnabled = liquidGlassEnabled;
+        if (typeof Atoll !== "undefined" && Atoll.Settings) Atoll.Settings.set("dockLiquidGlass", liquidGlassEnabled);
     }
     property bool recording: false
     property int recSecs: 0
@@ -3732,7 +3733,8 @@ Scope {
         var m = [], i;
         if (name === "apple") {
             m.push(ico(mi("About This Linux", "", function () {
-                if (hub && hub.about) hub.about.open();
+                if (hub && hub.withApp) hub.withApp("about", function (a) { a.open(); });
+                else if (hub && hub.about) hub.about.open();
                 else sh(terminal + " -e sh -c 'fastfetch || neofetch; echo; read -p \"Press Enter\" _'");
             }), "m_about"));
             m.push(msep());
@@ -4334,7 +4336,7 @@ Scope {
 
     // ═════════════ LIQUID GLASS BACKEND (same pipeline as macdock) ═════════════
     property string glassState: "idle"       // idle → building → ready | failed
-    readonly property bool liquidActive: barStyle === "liquid" && glassState === "ready" && !gaming
+    readonly property bool liquidActive: barStyle === "liquid" && glassState === "ready" && !gaming && liquidGlassEnabled
     readonly property string glassShaderSrc: decodeURIComponent(Qt.resolvedUrl("liquidglass.frag").toString().replace("file://", ""))
     readonly property string glassShaderOut: configDir + "/liquidglass.frag.qsb"
     readonly property url glassShaderUrl: "file://" + glassShaderOut
@@ -5615,7 +5617,7 @@ Scope {
                         // the desktop icons (files, folders, apps), same layout as the real desktop, so the glass shows them too
                         property var deskLayout: {
                             var d = root.hub ? root.hub.desktop : null;
-                            if (!d || !d.enabled || Quickshell.screens.length === 0) return ({});
+                            if (!d || !d.enabled || typeof d.computeLayout !== "function" || Quickshell.screens.length === 0) return ({});
                             var wd = root.hub.widgets;
                             var _items = d.items.length, _places = d.places, _rev = wd ? wd.rev : 0, _scale = wd ? wd.widgetScale : 1;
                             return d.computeLayout(win.modelData.name, bd.width, bd.height);
@@ -8678,7 +8680,8 @@ Scope {
                             subtitle: I18n.tr("LocalSend")
                             onClicked: {
                                 ui.pop = "";
-                                if (root.hub && root.hub.airdrop) root.hub.airdrop.open();
+                                if (root.hub && root.hub.withApp) root.hub.withApp("airdrop", function (a) { a.open(); });
+                                else if (root.hub && root.hub.airdrop) root.hub.airdrop.open();
                             }
                         }
                     }
@@ -9412,7 +9415,7 @@ Scope {
                                                 width: 18; height: 18
                                                 source: {
                                                     var cls = String(modelData.class || "");
-                                                    var app = root.appInfo(cls);
+                                                    var app = (typeof root.appInfo === "function") ? root.appInfo(cls) : null;
                                                     return app && app.icon ? root.iconSrc(app.icon) : Quickshell.iconPath(cls.toLowerCase(), "application-x-executable");
                                                 }
                                                 smooth: true

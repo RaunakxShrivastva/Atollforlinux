@@ -188,7 +188,7 @@ QtObject {
 
     property Timer positionTicker: Timer {
         id: positionTicker
-        interval: 300
+        interval: 1000
         running: root.isPlaying
         repeat: true
         onTriggered: {

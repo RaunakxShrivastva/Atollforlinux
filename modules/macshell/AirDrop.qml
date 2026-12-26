@@ -303,10 +303,14 @@ Scope {
     property var pickFor: null
     function pick(peer) {
         pickFor = peer;
-        if (hub && hub.finder && hub.finder.chooseFiles) {
-            hub.finder.chooseFiles(function (files) {
-                if (files && files.length > 0 && root.pickFor) root.sendTo(root.pickFor, files);
-            }, "Send");
+        if (hub && hub.withApp) {
+            hub.withApp("finder", function (f) {
+                if (f.chooseFiles) {
+                    f.chooseFiles(function (files) {
+                        if (files && files.length > 0 && root.pickFor) root.sendTo(root.pickFor, files);
+                    }, "Send");
+                }
+            });
             return;
         }
         pickProc.running = false;
@@ -889,10 +893,14 @@ Scope {
                         MouseArea {
                             id: folderBtnMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (root.hub && root.hub.finder && root.hub.finder.chooseFolder) {
-                                    root.hub.finder.chooseFolder(function (dirs) {
-                                        if (dirs && dirs.length > 0) { root.pendingText = ""; root.pending = dirs; }
-                                    }, "Send Folder with AirDrop");
+                                if (root.hub && root.hub.withApp) {
+                                    root.hub.withApp("finder", function (f) {
+                                        if (f.chooseFolder) {
+                                            f.chooseFolder(function (dirs) {
+                                                if (dirs && dirs.length > 0) { root.pendingText = ""; root.pending = dirs; }
+                                            }, "Send Folder with AirDrop");
+                                        }
+                                    });
                                 }
                             }
                         }
@@ -912,10 +920,14 @@ Scope {
                             id: chooseMa
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (root.hub && root.hub.finder && root.hub.finder.chooseFiles) {
-                                    root.hub.finder.chooseFiles(function (files) {
-                                        if (files && files.length > 0) { root.pendingText = ""; root.pending = files; }
-                                    }, "Send with AirDrop");
+                                if (root.hub && root.hub.withApp) {
+                                    root.hub.withApp("finder", function (f) {
+                                        if (f.chooseFiles) {
+                                            f.chooseFiles(function (files) {
+                                                if (files && files.length > 0) { root.pendingText = ""; root.pending = files; }
+                                            }, "Send with AirDrop");
+                                        }
+                                    });
                                 } else {
                                     pickProc.running = false;
                                     root.pickFor = null;

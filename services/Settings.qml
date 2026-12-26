@@ -68,33 +68,7 @@ QtObject {
             // ---- Notch System Design (Atoll vs Vorssaint) ----
             atollPinnedWidgets: "",
             sideWidgetsSide: "left",
-            notchDesign: "vorssaint",
-            vorssaintSilhouette: "capsule",
-            vorssaintQuickButtons: "timer,explore",
-            vorssaintSize: "spacious",
-            vorssaintCustomWidth: 540,
-            vorssaintCustomHeight: 480,
-            vorssaintLiquidGlass: true,
-            vorssaintOutlineEnabled: true,
-            vorssaintOpenOnHover: true,
-            vorssaintHoverDelay: 0.18,
-            vorssaintCloseDelay: 0.35,
-            vorssaintHoverExpands: true,
-            vorssaintReturnHome: false,
-            vorssaintHomeModule: "controls",
-            vorssaintOpensActivity: true,
-            vorssaintActiveModule: "music",
-            vorssaintModuleOrder: "controls,mixer,music,agents,calendar,timer,system,captures,clipboard,files,downloads,camera,notifications,scratchpad,tools,watch",
-            vorssaintHiddenModules: "",
-            vorssaintMascotEnabled: true,
-            vorssaintMascotStyle: "minimal",
-            vorssaintMascotShape: "squircle",
-            vorssaintMascotPalette: "pearl",
-            vorssaintMascotHidesWhenIdle: false,
-            vorssaintLiveEqualizer: true,
-            vorssaintLyricsEnabled: true,
-            vorssaintLowBatteryTint: true,
-            vorssaintLowBatteryThreshold: 20,
+
 
             notchHeightMode: "matchRealNotchSize",
             notchHeight: 32,
@@ -212,6 +186,9 @@ QtObject {
                 { name: "Deep Work", duration: 2700, color: "#bf5af2" }
             ],
             enableNotes: false,
+            enableSnippets: true,
+            enableScratchpad: true,
+            enableTeleprompter: true,
             enableNotePinning: true,
             enableNoteSearch: false,
             enableNoteColorFiltering: false,
@@ -435,6 +412,9 @@ QtObject {
     // when the shell starts (nothing survives a restart).
     readonly property bool persistClipboard: values.persistClipboardHistory !== false
     readonly property bool notesEnabled: values.enableNotes === true
+    readonly property bool snippetsEnabled: values.enableSnippets !== false
+    readonly property bool scratchpadEnabled: values.enableScratchpad !== false
+    readonly property bool teleprompterEnabled: values.enableTeleprompter !== false
     // Notes sub-features (Atoll's enableNotePinning / Search / ColorFiltering /
     // CreateFromClipboard / NoteCharCount). They only matter with notes on.
     readonly property bool notePinning: notesEnabled && values.enableNotePinning !== false
@@ -445,72 +425,7 @@ QtObject {
     readonly property bool colorPickerEnabled: values.enableColorPickerFeature === true
     readonly property bool colorPickerIcon: colorPickerEnabled && values.showColorPickerIcon !== false
     readonly property bool colorFormats: values.showColorFormats !== false
-    // ---- Vorssaint Notch Engine Properties ----
-    readonly property string notchDesign: root.str("notchDesign", "vorssaint")
-    readonly property string vorssaintSilhouette: root.str("vorssaintSilhouette", "capsule")
-    readonly property string vorssaintSize: root.str("vorssaintSize", "spacious")
-    readonly property real vorssaintCustomWidth: root.num("vorssaintCustomWidth", 540)
-    readonly property real vorssaintCustomHeight: root.num("vorssaintCustomHeight", 480)
-    property bool vorssaintExpanded: false
-    function toggleVorssaintExpanded() { vorssaintExpanded = !vorssaintExpanded; }
-    function setVorssaintExpanded(exp) { vorssaintExpanded = exp; }
-    property bool vorssaintPinned: false
-    function toggleVorssaintPinned() { vorssaintPinned = !vorssaintPinned; }
-    function setVorssaintPinned(p) { vorssaintPinned = p; }
 
-    property bool vorssaintShowingSections: false
-    function toggleVorssaintSections() { vorssaintShowingSections = !vorssaintShowingSections; }
-    function setVorssaintShowingSections(sec) { vorssaintShowingSections = sec; }
-
-    readonly property bool vorssaintLiquidGlass: values.vorssaintLiquidGlass !== false
-    readonly property bool vorssaintOutlineEnabled: values.vorssaintOutlineEnabled !== false
-    readonly property bool vorssaintOpenOnHover: values.vorssaintOpenOnHover !== false
-    readonly property real vorssaintHoverDelay: root.num("vorssaintHoverDelay", 0.18)
-    readonly property real vorssaintCloseDelay: root.num("vorssaintCloseDelay", 0.35)
-    readonly property bool vorssaintHoverExpands: values.vorssaintHoverExpands !== false
-    readonly property bool vorssaintReturnHome: values.vorssaintReturnHome === true
-    readonly property string vorssaintHomeModule: root.str("vorssaintHomeModule", "controls")
-    readonly property bool vorssaintOpensActivity: values.vorssaintOpensActivity !== false
-    property string vorssaintActiveModule: root.str("vorssaintActiveModule", "music")
-    function setVorssaintActiveModule(mod) {
-        vorssaintActiveModule = mod;
-        set("vorssaintActiveModule", mod);
-    }
-    readonly property string vorssaintModuleOrder: root.str("vorssaintModuleOrder", "controls,mixer,music,agents,calendar,timer,system,captures,clipboard,files,downloads,camera,notifications,scratchpad,tools,watch")
-    readonly property string vorssaintHiddenModules: root.str("vorssaintHiddenModules", "")
-    readonly property bool vorssaintMascotEnabled: values.vorssaintMascotEnabled !== false
-    readonly property string vorssaintMascotStyle: root.str("vorssaintMascotStyle", "minimal")
-    readonly property string vorssaintMascotShape: root.str("vorssaintMascotShape", "squircle")
-    readonly property string vorssaintMascotPalette: root.str("vorssaintMascotPalette", "pearl")
-    readonly property bool vorssaintMascotHidesWhenIdle: values.vorssaintMascotHidesWhenIdle === true
-    readonly property bool vorssaintLiveEqualizer: values.vorssaintLiveEqualizer !== false
-    readonly property bool vorssaintLyricsEnabled: values.vorssaintLyricsEnabled !== false
-    readonly property bool vorssaintLowBatteryTint: values.vorssaintLowBatteryTint !== false
-    readonly property real vorssaintLowBatteryThreshold: root.num("vorssaintLowBatteryThreshold", 20)
-    readonly property var vorssaintQuickButtons: {
-        var raw = root.str("vorssaintQuickButtons", "timer,explore");
-        return raw.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; });
-    }
-    function toggleQuickButton(modId) {
-        if (!modId || modId === "explore") return;
-        var list = vorssaintQuickButtons.slice();
-        var idx = list.indexOf(modId);
-        if (idx !== -1) {
-            list.splice(idx, 1);
-        } else {
-            var expIdx = list.indexOf("explore");
-            if (expIdx !== -1) {
-                list.splice(expIdx, 0, modId);
-            } else {
-                list.push(modId);
-            }
-        }
-        if (list.length > 4) list = list.slice(0, 4);
-        set("vorssaintQuickButtons", list.join(","));
-    }
-    function isQuickButtonPinned(modId) {
-        return vorssaintQuickButtons.indexOf(modId) !== -1;
-    }
 
     readonly property var atollPinnedWidgets: {
         var raw = root.str("atollPinnedWidgets", "");

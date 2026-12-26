@@ -50,7 +50,6 @@ Scope {
             { id: "faceId",     title: "Face ID",    icon: "sparkles",         tint: "#3499FF", src: "settings/tabs/FaceIdSettings.qml" }
         ] },
         { title: "Media & Display", tabs: [
-            { id: "vorssaintNotch", title: "Vorssaint Island", icon: "sparkles",        tint: "#af52de", src: "settings/tabs/VorssaintNotchSettings.qml" },
             { id: "media",        title: "Media",         icon: "play.laptopcomputer",  tint: "#30d158", src: "settings/tabs/MediaSettings.qml" },
             { id: "liveActivities", title: "Live Activities", icon: "waveform.path.ecg", tint: "#ff2d55", src: "settings/tabs/LiveActivitiesSettings.qml" },
             { id: "devices",      title: "Devices",       icon: "headphones",           tint: "#1b1c1f", src: "settings/tabs/DevicesSettings.qml" }
@@ -309,16 +308,5 @@ Scope {
             }
         }
         }
-    }
-
-    IpcHandler {
-        target: "settings"
-        function toggle(): void { win.toggle(); }
-        function open(): void { win.open(); }
-        function close(): void { win.close(); }
-        function show(): void { win.open(); }
-        function tab(id: string): void { if (id !== "") win.currentTab = id; }
-        function search(text: string): void { win.searchText = text; }
-        function scroll(y: real): void { if (winLoader.item && winLoader.item.detailFlick) winLoader.item.detailFlick.contentY = y; }
     }
 }

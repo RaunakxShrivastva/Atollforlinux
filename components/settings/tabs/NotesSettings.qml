@@ -71,6 +71,38 @@ ColumnLayout {
 
     FormSection {
         Layout.fillWidth: true
+        title: "Notch Quick Tools"
+        footer: "Snippets, Scratchpad, and Teleprompter appear as tabs in the Atoll notch."
+
+        FormRow {
+            label: "Enable Snippets"
+            description: "Quick-copy text & masked secret snippets in the notch."
+            FormToggle {
+                checked: Settings.snippetsEnabled
+                onToggled: (v) => Settings.set("enableSnippets", v)
+            }
+        }
+        FormRow {
+            label: "Enable Scratchpad"
+            description: "Auto-saved quick scratchpad tab in the notch."
+            FormToggle {
+                checked: Settings.scratchpadEnabled
+                onToggled: (v) => Settings.set("enableScratchpad", v)
+            }
+        }
+        FormRow {
+            label: "Enable Teleprompter"
+            description: "Auto-scrolling script teleprompter below your camera."
+            divider: false
+            FormToggle {
+                checked: Settings.teleprompterEnabled
+                onToggled: (v) => Settings.set("enableTeleprompter", v)
+            }
+        }
+    }
+
+    FormSection {
+        Layout.fillWidth: true
         title: "Storage"
         footer: "Notes are saved as JSON with their attachments in note-images/."
 

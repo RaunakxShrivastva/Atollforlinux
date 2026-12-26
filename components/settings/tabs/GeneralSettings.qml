@@ -13,19 +13,6 @@ ColumnLayout {
         title: "General"
 
         FormRow {
-            label: "Notch System Design"
-            description: "Switch between authentic Vorssaint Dynamic Island (macOS port with 16 modules, companion mascot & live equalizer) and Atoll Classic Notch."
-            FormPicker {
-                options: [
-                    { value: "vorssaint", label: "Vorssaint Dynamic Island" },
-                    { value: "atoll",     label: "Atoll Classic Notch" }
-                ]
-                value: Settings.notchDesign || "vorssaint"
-                onSelected: (val) => Settings.set("notchDesign", val)
-            }
-        }
-
-        FormRow {
             label: "Notch Hiding Behavior"
             description: "Choose how and when the notch hides from view."
             FormSegmented {

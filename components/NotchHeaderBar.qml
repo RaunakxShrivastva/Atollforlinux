@@ -34,6 +34,9 @@ RowLayout {
     property bool showDownloads: false
     property bool showTerminal: false
     property bool showUsage: false
+    property bool showSnippets: true
+    property bool showScratchpad: true
+    property bool showTeleprompter: true
     property bool extrasOpen: false
     property bool galleryOpen: false
     property bool reduceMotion: false
@@ -59,7 +62,10 @@ RowLayout {
         { id: "NOTES",     icon: "note.text" },
         { id: "CLIPBOARD", icon: "doc.on.clipboard" },
         { id: "DOWNLOADS", icon: "arrow.down.circle" },
-        { id: "TERMINAL",  icon: "apple.terminal" }
+        { id: "TERMINAL",  icon: "apple.terminal" },
+        { id: "SNIPPETS",  icon: "doc.on.doc" },
+        { id: "SCRATCHPAD", icon: "doc.richtext" },
+        { id: "TELEPROMPTER", icon: "mic.fill" }
     ]
 
     // Trailing action capsules (DynamicIslandHeader right side, dev order:
@@ -101,6 +107,9 @@ RowLayout {
         if (t.id === "NOTES" && !showNotes && !showClipboardTab) return false;
         if (t.id === "DOWNLOADS" && !showDownloads) return false;
         if (t.id === "TERMINAL" && !showTerminal) return false;
+        if (t.id === "SNIPPETS" && !showSnippets) return false;
+        if (t.id === "SCRATCHPAD" && !showScratchpad) return false;
+        if (t.id === "TELEPROMPTER" && !showTeleprompter) return false;
         return true;
     })
     readonly property var visibleActions: actions.filter(function (a) {
@@ -154,6 +163,9 @@ RowLayout {
                 case "CLIPBOARD": return "Clipboard";
                 case "DOWNLOADS": return "Downloads";
                 case "TERMINAL": return "Terminal";
+                case "SNIPPETS": return "Snippets";
+                case "SCRATCHPAD": return "Scratchpad";
+                case "TELEPROMPTER": return "Prompter";
                 default: return "";
             }
         }

@@ -20,7 +20,7 @@ QtObject {
     property bool hasGpu: false
 
     // Poll interval (ms); set from Settings > Developer > Stats interval.
-    property real intervalMs: 1500
+    property real intervalMs: 10000
 
     property real netDown: 0    // bytes/s (received)
     property real netUp: 0      // bytes/s (transmitted)

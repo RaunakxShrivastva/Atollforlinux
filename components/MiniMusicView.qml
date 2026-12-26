@@ -2,9 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Effects
-import "../../../../theme"
-import "../../../../services"
-import "../../../../components"
+import "../theme"
+import "../services"
 
 Item {
     id: root

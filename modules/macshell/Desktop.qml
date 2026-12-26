@@ -76,7 +76,7 @@ Scope {
     }
     function openItem(it) {
         if (it.isApp) { Quickshell.execDetached(["sh", "-c", "gio launch \"$1\" 2>/dev/null || dex \"$1\" 2>/dev/null || xdg-open \"$1\"", "sh", it.path]); return; }
-        if (it.isDir) { if (hub && hub.finder) hub.finder.open(it.path); else Quickshell.execDetached(["xdg-open", it.path]); return; }
+        if (it.isDir) { if (hub && hub.withApp) hub.withApp("finder", function (f) { f.open(it.path); }); else Quickshell.execDetached(["xdg-open", it.path]); return; }
         if (hub && hub.openPath) { hub.openPath(it.path); return; }
         Quickshell.execDetached(["xdg-open", it.path]);
     }
@@ -100,7 +100,7 @@ Scope {
         rescan.restart();
     }
     Timer { id: rescan; interval: 400; onTriggered: root.scan() }
-    Timer { interval: 6000; repeat: true; running: root.enabled; triggeredOnStart: true; onTriggered: root.scan() }
+    Timer { interval: 60000; repeat: true; running: root.enabled; triggeredOnStart: true; onTriggered: root.scan() }
 
     Variants {
         model: root.enabled ? Quickshell.screens : []
@@ -260,7 +260,7 @@ Scope {
                         dctx.item = undefined;
                         if (k === "open" && it) a.openItem(it);
                         else if (k === "ql" && it) {
-                            if (it.kind === "Image" && a.hub && a.hub.preview) a.hub.preview.open(it.path);
+                            if (it.kind === "Image" && a.hub && a.hub.withApp) a.hub.withApp("preview", function (pv) { pv.open(it.path); });
                             else a.openItem(it);
                         }
                         else if (k === "rename" && it) renamer.begin(it);

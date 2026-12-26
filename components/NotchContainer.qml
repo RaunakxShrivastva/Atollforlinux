@@ -83,6 +83,9 @@ Item {
         root.clipboardPopoverOpen || notesClipboard.wantsKeyboard
         || (root.expanded && root.activeTab === "CHAT" && Settings.chatEnabled)
         || (root.expanded && root.activeTab === "TERMINAL" && Settings.terminalEnabled)
+        || (root.expanded && root.activeTab === "SNIPPETS" && tabSnippetsLoader.item && tabSnippetsLoader.item.wantsKeyboard)
+        || (root.expanded && root.activeTab === "SCRATCHPAD" && tabScratchpadLoader.item && tabScratchpadLoader.item.wantsKeyboard)
+        || (root.expanded && root.activeTab === "TELEPROMPTER" && tabTeleprompterLoader.item && tabTeleprompterLoader.item.wantsKeyboard)
         || (root.expanded && root.activeTab === "SECTIONS" && tabSections.searchHasFocus)
 
     // Tabs that no longer exist (or that live elsewhere now) fall back.
@@ -93,6 +96,9 @@ Item {
         if (tab === "CLIPBOARD" && !hasDedicatedClipboardTab) return "NOTES";
         if (tab === "TERMINAL" && !Settings.terminalEnabled) return "HOME";
         if (tab === "USAGE" && !Settings.llmUsageEnabled) return "HOME";
+        if (tab === "SNIPPETS" && !Settings.snippetsEnabled) return "HOME";
+        if (tab === "SCRATCHPAD" && !Settings.scratchpadEnabled) return "HOME";
+        if (tab === "TELEPROMPTER" && !Settings.teleprompterEnabled) return "HOME";
         return tab;
     }
 
@@ -100,7 +106,7 @@ Item {
     // relative to the active one (outgoing exits opposite the incoming).
     readonly property var tabOrder: ({
         "HOME": 0, "CHAT": 1, "CONTROLS": 2, "SHELF": 3, "TERMINAL": 4, "STATS": 5, "USAGE": 6,
-        "TIMER": 7, "NOTES": 8, "CLIPBOARD": 9, "DOWNLOADS": 10, "SECTIONS": 11
+        "TIMER": 7, "NOTES": 8, "CLIPBOARD": 9, "DOWNLOADS": 10, "SNIPPETS": 11, "SCRATCHPAD": 12, "TELEPROMPTER": 13, "SECTIONS": 14
     })
     function tabRel(tab) {
         var a = root.tabOrder[root.activeTab];
@@ -1120,6 +1126,9 @@ Item {
                 showTerminal: Settings.terminalEnabled
                 showUsage: Settings.llmUsageEnabled
                 showChat: Settings.chatEnabled
+                showSnippets: Settings.snippetsEnabled
+                showScratchpad: Settings.scratchpadEnabled
+                showTeleprompter: Settings.teleprompterEnabled
                 reduceMotion: Settings.reduceMotionEnabled
                 showColorPicker: Settings.colorPickerIcon
                 showBattery: Settings.showBattery
@@ -1212,7 +1221,7 @@ Item {
                     id: miniMusicViewLoader
                     anchors.fill: parent
                     visible: root.mediaOnlyMode
-                    source: "../modules/vorssaint/notch/modules/VorssaintMusicView.qml"
+                    source: "MiniMusicView.qml"
                     Binding {
                         target: miniMusicViewLoader.item
                         property: "mprisService"
@@ -1744,7 +1753,34 @@ Item {
                         }
                     }
                 }
-                // Shelf: Quick Share tile + drop panel (Atoll's ShelfView).
+                // ---- Snippets (ported from Cyclop, lazy-loaded) ----
+                Loader {
+                    id: tabSnippetsLoader
+                    anchors.fill: parent
+                    active: Settings.snippetsEnabled && root.activeTab === "SNIPPETS"
+                    visible: !root.mediaOnlyMode && root.activeTab === "SNIPPETS"
+                    source: "SnippetsView.qml"
+                }
+
+                // ---- Scratchpad (ported from Cyclop, lazy-loaded) ----
+                Loader {
+                    id: tabScratchpadLoader
+                    anchors.fill: parent
+                    active: Settings.scratchpadEnabled && root.activeTab === "SCRATCHPAD"
+                    visible: !root.mediaOnlyMode && root.activeTab === "SCRATCHPAD"
+                    source: "ScratchpadView.qml"
+                }
+
+                // ---- Teleprompter (ported from Cyclop, lazy-loaded) ----
+                Loader {
+                    id: tabTeleprompterLoader
+                    anchors.fill: parent
+                    active: Settings.teleprompterEnabled && root.activeTab === "TELEPROMPTER"
+                    visible: !root.mediaOnlyMode && root.activeTab === "TELEPROMPTER"
+                    source: "TeleprompterView.qml"
+                }
+
+                // ---- Shelf: Quick Share tile + drop panel ----
                 ShelfView {
                     id: shelfView
                     // Tab transition (Atoll-style): crossfade with a slight
@@ -2184,6 +2220,9 @@ Item {
                         case "NOTES": return "note.text";
                         case "CLIPBOARD": return "doc.on.clipboard";
                         case "DOWNLOADS": return "arrow.down.circle";
+                        case "SNIPPETS": return "doc.on.doc";
+                        case "SCRATCHPAD": return "doc.richtext";
+                        case "TELEPROMPTER": return "mic.fill";
                         default: return "app";
                     }
                 }

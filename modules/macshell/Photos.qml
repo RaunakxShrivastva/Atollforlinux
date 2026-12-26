@@ -128,8 +128,8 @@ Scope {
         photos = []; scan();
     }
     function pickSource() {
-        if (hub && hub.finder && hub.finder.chooseFolder)
-            hub.finder.chooseFolder(function (l) { root.addSource(l[0]); win.raise(); }, "Add to Photos", home);
+        if (hub && hub.withApp)
+            hub.withApp("finder", function (f) { if (f.chooseFolder) f.chooseFolder(function (l) { root.addSource(l[0]); win.raise(); }, "Add to Photos", home); });
     }
 
     function open(dir) {

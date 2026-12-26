@@ -55,7 +55,7 @@ RowLayout {
     property bool idleAlive: true
     property real idlePulse: 1.0
     SequentialAnimation on idlePulse {
-        running: root.idleAlive && !root.reduceMotion
+        running: root.visible && root.idleAlive && !root.reduceMotion && (root.isMediaPlaying || root.timerActive || root.notifActive)
         loops: Animation.Infinite
         NumberAnimation { to: 0.86; duration: 1700; easing.type: Easing.InOutSine }
         NumberAnimation { to: 1.0; duration: 1700; easing.type: Easing.InOutSine }
@@ -76,8 +76,8 @@ RowLayout {
 
     // 12-Hour Clock Timer
     Timer {
-        interval: 1000
-        running: true
+        interval: 15000
+        running: root.visible
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -190,7 +190,7 @@ RowLayout {
 
                     Timer {
                         interval: 140 + (index * 55)
-                        running: root.isMediaPlaying && !root.reduceMotion
+                        running: root.visible && root.isMediaPlaying && !root.reduceMotion
                         repeat: true
                         onTriggered: parent.height = Math.floor(Math.random() * 9) + 4
                     }

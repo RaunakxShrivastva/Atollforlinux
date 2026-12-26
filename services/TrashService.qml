@@ -39,7 +39,7 @@ Singleton {
 
     Timer {
         id: pollTimer
-        interval: 10000 // 10 seconds
+        interval: 30000 // 30 seconds
         running: true
         repeat: true
         onTriggered: root.refresh()
